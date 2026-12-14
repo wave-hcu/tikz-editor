@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import css from "./ToolbarToolPopup.module.css";
 
 export function ToolbarToolPopup({
@@ -17,6 +17,24 @@ export function ToolbarToolPopup({
   popupClassName?: string;
 }) {
   const rootRef = useRef<HTMLDivElement | null>(null);
+
+  const popupRef = useRef<HTMLDivElement | null>(null);
+
+  // A customized layout can put a gallery at the far right of the window.
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    const panel = popupRef.current;
+    if (!open || !root || !panel) return;
+    function fitPanel() {
+      if (!root || !panel) return;
+      const left = root.getBoundingClientRect().left;
+      const right = window.innerWidth - panel.offsetWidth - 8;
+      panel.style.left = Math.max(8 - left, Math.min(0, right - left)) + "px";
+    }
+    fitPanel();
+    window.addEventListener("resize", fitPanel);
+    return () => { window.removeEventListener("resize", fitPanel); };
+  }, [open]);
 
   useEffect(() => {
     if (!open) {
@@ -57,6 +75,7 @@ export function ToolbarToolPopup({
       {children}
       {open ? (
         <div
+          ref={popupRef}
           className={[css.popup, popupClassName ?? ""].filter(Boolean).join(" ")}
           role="dialog"
           aria-label="Tool options"

@@ -14,6 +14,7 @@ export type GridSize = "fine" | "standard" | "coarse";
 export type ColorScheme = "system" | "light" | "dark";
 
 export type GeneralSettings = {
+  toolbar?: string[] | null;
   uiFontSizePx: number;
   colorScheme: ColorScheme;
   canvasInvert: boolean;
