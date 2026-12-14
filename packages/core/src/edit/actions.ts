@@ -220,6 +220,7 @@ export type EditAction =
       newWorld: WorldPoint;
       preserveAspect?: boolean;
       preserveAspectRatio?: number;
+      fromCenter?: boolean;
       formatPrecision?: DragFormatPrecision;
       referenceBounds?: WorldBounds;
       referenceScopeTransform?: {
