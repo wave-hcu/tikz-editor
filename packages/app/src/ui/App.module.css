@@ -16,6 +16,10 @@
   background: transparent;
 }
 
+.app:is([data-japanese-font="mincho"], [data-japanese-font="gothic"]) text[data-tex-japanese="true"] {
+  font-family: var(--japanese-font);
+}
+
 .body {
   display: flex;
   flex: 1;

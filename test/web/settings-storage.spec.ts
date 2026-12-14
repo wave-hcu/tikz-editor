@@ -170,7 +170,7 @@ describe("settings storage", () => {
 
   it("round trips all recognized valid fields using the current envelope", () => {
     const settings = {
-      general: { language: "ja" as const, uiFontSizePx: 10, colorScheme: "dark" as const, canvasInvert: true },
+      general: { language: "ja" as const, japaneseFont: "mincho" as const, uiFontSizePx: 10, colorScheme: "dark" as const, canvasInvert: true },
       editor: { wordWrap: false, fontSize: 20, lineNumbers: false, indentSize: 4 as const,
         formatterReflowLongOptions: false, formatterMaxLineLength: 240 },
       canvas: { gridSize: "coarse" as const, handleSizePx: 7, zoomSpeed: 0.009,

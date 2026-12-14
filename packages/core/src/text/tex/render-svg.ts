@@ -1,3 +1,4 @@
+import { hasJapaneseText, japaneseFamilies } from "../japanese-tex.js";
 import type { ParagraphLayoutReport } from "../knuth-plass/paragraph/report.js";
 import type { SourceCoordinateSpace } from "../source-coordinates.js";
 import {
@@ -802,8 +803,8 @@ function renderTexFallbackTextRun(
   const family = /(?:tt|mono|pcr|inconsolata)/u.test(idLower)
     ? (font.japaneseSpacing ? "Harano Aji Gothic, Hiragino Kaku Gothic ProN, Yu Gothic, monospace" : "ui-monospace, Menlo, Consolas, monospace")
     : /(?:ss|sans|fira|phv|qhv|lato|raleway|si\d|sx\d|so\d|gs)/u.test(idLower)
-      ? (font.japaneseSpacing ? "Harano Aji Gothic, Hiragino Kaku Gothic ProN, Yu Gothic, Noto Sans CJK JP, sans-serif" : "system-ui, -apple-system, Helvetica, Arial, sans-serif")
-      : (font.japaneseSpacing ? "Harano Aji Mincho, Hiragino Mincho ProN, Yu Mincho, Noto Serif CJK JP, serif" : "Georgia, Times New Roman, serif");
+      ? (font.japaneseSpacing ? japaneseFamilies.gothic : "system-ui, -apple-system, Helvetica, Arial, sans-serif")
+      : (font.japaneseSpacing ? japaneseFamilies.mincho : "Georgia, Times New Roman, serif");
   const bold = /(?:bx|bold|sx|gsx|grx|demi|phvb|ptmb)/u.test(idLower);
   const italic = /(?:ti|it|sl|oblique|italic|si\d|so\d|grmi|gsmi|grmo|gsmo)/u.test(idLower);
   const sourceAttrs = sourceBacked
@@ -812,7 +813,8 @@ function renderTexFallbackTextRun(
   const weightAttr = bold ? ` font-weight="bold"` : "";
   const styleAttr = italic ? ` font-style="italic"` : "";
   const lengthAttrs = width > 0 ? ` textLength="${formatPt(width)}" lengthAdjust="spacingAndGlyphs"` : "";
-  return `<text data-tex-fallback-glyph="true" data-tex-font="${escapeXmlAttribute(font.id)}"${sourceAttrs} x="${formatPt(x)}" y="${formatPt(baseline)}" font-family="${family}" font-size="${formatPt(font.atPt)}"${weightAttr}${styleAttr}${lengthAttrs} xml:space="preserve">${escapeXmlText(text)}</text>`;
+  const japaneseAttr = font.japaneseSpacing && hasJapaneseText(text) ? ' data-tex-japanese="true"' : "";
+  return `<text data-tex-fallback-glyph="true"${japaneseAttr} data-tex-font="${escapeXmlAttribute(font.id)}"${sourceAttrs} x="${formatPt(x)}" y="${formatPt(baseline)}" font-family="${family}" font-size="${formatPt(font.atPt)}"${weightAttr}${styleAttr}${lengthAttrs} xml:space="preserve">${escapeXmlText(text)}</text>`;
 }
 
 function renderTexGlyphCode(

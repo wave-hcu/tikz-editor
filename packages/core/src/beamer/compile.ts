@@ -1,4 +1,4 @@
-import { hasJapaneseText, XELATEX_JAPANESE_PREAMBLE } from "../text/japanese-tex.js";
+import { hasJapaneseText, japanesePreambleLines, type JapaneseFont } from "../text/japanese-tex.js";
 import { scanBeamerDocument } from "./scan.js";
 import { createBeamerSyntaxContext } from "./syntax.js";
 
@@ -13,7 +13,7 @@ const LUA_PACKAGES = new Set(["luacode", "luatexja", "luatexja-fontspec", "lua-u
  * packages, XeLaTeX for system fonts or Japanese text, pdfLaTeX
  * otherwise.
  */
-function compileSettings(source: string, document = scanBeamerDocument(source)): { engine: BeamerTexEngine; japanesePreamble: string } {
+function compileSettings(source: string, document = scanBeamerDocument(source), font: JapaneseFont = "auto"): { engine: BeamerTexEngine; japanesePreamble: string } {
   const preamble = document.preamble.span;
   const magic = /^[ \t]*%[ \t]*!\s*TeX\s+(?:TS-)?program\s*=\s*([\w-]+)/imu.exec(source.slice(0, preamble.to))?.[1]?.toLowerCase();
   const context = createBeamerSyntaxContext(source);
@@ -21,6 +21,14 @@ function compileSettings(source: string, document = scanBeamerDocument(source)):
   let lua = false;
   let cjkConfigured = false;
   for (const control of context.syntax.controlsIn(preamble)) {
+    if (control.name === "setCJKmainfont" || control.name === "setCJKsansfont") {
+      cjkConfigured = true;
+      unicode = true;
+    }
+    if (control.name === "setmainjfont" || control.name === "setsansjfont") {
+      cjkConfigured = true;
+      lua = true;
+    }
     if (control.name === "directlua") lua = true;
     if (control.name !== "usepackage" && control.name !== "RequirePackage") continue;
     const optional = context.syntax.argumentAfter(control.span.to, "optional", preamble.to);
@@ -35,8 +43,7 @@ function compileSettings(source: string, document = scanBeamerDocument(source)):
   const japanese = !cjkConfigured && hasJapaneseText(source);
   let engine: BeamerTexEngine = lua ? "lualatex" : unicode || japanese ? "xelatex" : "pdflatex";
   if (magic) engine = magic.includes("lua") ? "lualatex" : magic.includes("xe") ? "xelatex" : "pdflatex";
-  const japanesePreamble = japanese && engine === "xelatex" ? XELATEX_JAPANESE_PREAMBLE.join("\n")
-    : japanese && engine === "lualatex" ? "\\usepackage{luatexja}" : "";
+  const japanesePreamble = japanese && engine !== "pdflatex" ? japanesePreambleLines(font, engine).join("\n") : "";
   return { engine, japanesePreamble };
 }
 
@@ -79,9 +86,9 @@ const PAGE_MARKS = String.raw`
  * `\TikzEditorFrame{K}` on a line of its own before each `\end{frame}` (a
  * fragile frame needs `\end{frame}` to start its line).
  */
-export function createBeamerCompileDocument(source: string): { text: string; engine: BeamerTexEngine } {
+export function createBeamerCompileDocument(source: string, font: JapaneseFont = "auto"): { text: string; engine: BeamerTexEngine } {
   const document = scanBeamerDocument(source);
-  const { engine, japanesePreamble } = compileSettings(source, document);
+  const { engine, japanesePreamble } = compileSettings(source, document, font);
   if (!document.documentSpan) return { text: source, engine };
   const insertions: Array<{ at: number; text: string }> = [{ at: document.documentSpan.from, text: japanesePreamble ? `\n${japanesePreamble}\n${PAGE_MARKS}` : PAGE_MARKS }];
   document.frames.forEach((frame, index) => {

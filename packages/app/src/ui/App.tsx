@@ -1,3 +1,4 @@
+import { japaneseFamilies } from "@tikz-editor/core/text/japanese-tex";
 import { isRecord } from "../validation";
 import { isAppMenuCommandId } from "../app-menu";
 import { requireArrayValue } from "@tikz-editor/core/utils/collections";
@@ -345,7 +346,8 @@ function EditorApp({ locale }: { locale: Locale }) {
         : null,
     dispatch: s.dispatch
   })));
-  const { uiFontSizePx, colorScheme, canvasInvert } = useSettingsStore(useShallow((s) => ({
+  const { japaneseFont, uiFontSizePx, colorScheme, canvasInvert } = useSettingsStore(useShallow((s) => ({
+    japaneseFont: s.settings.general.japaneseFont,
     uiFontSizePx: s.settings.general.uiFontSizePx,
     colorScheme: s.settings.general.colorScheme,
     canvasInvert: s.settings.general.canvasInvert
@@ -1995,6 +1997,7 @@ function EditorApp({ locale }: { locale: Locale }) {
   }, [dispatch]);
 
   const appStyle: CSSProperties & { [key: `--${string}`]: string | number } = {
+    ...(japaneseFont === "auto" ? {} : { "--japanese-font": japaneseFamilies[japaneseFont] }),
     "--app-ui-font-size": `${uiFontSizePx}px`,
     "--app-ui-scale": `${uiFontSizePx / 11}`
   };
@@ -2215,6 +2218,7 @@ function EditorApp({ locale }: { locale: Locale }) {
   return (
     <div
       className={css.app}
+      data-japanese-font={japaneseFont}
       style={appStyle}
       onPointerDownCapture={presentationService.focusEditor}
       onDragOver={onAppDragOver}

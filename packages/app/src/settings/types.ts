@@ -1,3 +1,4 @@
+import type { JapaneseFont } from "@tikz-editor/core/text/japanese-tex";
 import type { LanguagePreference } from "../i18n/locale";
 
 export type EditorSettings = {
@@ -17,6 +18,7 @@ export type ColorScheme = "system" | "light" | "dark";
 
 export type GeneralSettings = {
   language: LanguagePreference;
+  japaneseFont: JapaneseFont;
   uiFontSizePx: number;
   colorScheme: ColorScheme;
   canvasInvert: boolean;
@@ -75,6 +77,7 @@ export const MAX_FORMATTER_MAX_LINE_LENGTH = 240;
 export const DEFAULT_SETTINGS: AppSettings = {
   general: {
     language: "system",
+    japaneseFont: "auto",
     uiFontSizePx: 11,
     colorScheme: "system",
     canvasInvert: false

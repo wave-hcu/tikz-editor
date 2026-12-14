@@ -32,7 +32,13 @@ describe("standalone latex export helpers", () => {
     expect(japanese.engine).toBe("xelatex");
     expect(japanese.text).toContain("% !TeX program = xelatex");
     expect(japanese.text).toContain("\\usepackage{xeCJK}");
-    const english = createStandaloneLatexExportArtifact({ source, activeFigureId: "figure:1" });
+    const mincho = createStandaloneLatexExportArtifact({ source, activeFigureId: "figure:0", japaneseFont: "mincho" });
+    expect(mincho.text).toContain("HaranoAjiMincho-Regular.otf");
+    expect(mincho.text).not.toContain("HaranoAjiGothic");
+    const gothic = createStandaloneLatexExportArtifact({ source, activeFigureId: "figure:0", japaneseFont: "gothic" });
+    expect(gothic.text).toContain("HaranoAjiGothic-Medium.otf");
+    expect(gothic.text).not.toContain("HaranoAjiMincho");
+    const english = createStandaloneLatexExportArtifact({ source, activeFigureId: "figure:1", japaneseFont: "mincho" });
     expect(english.engine).toBe("latex");
     expect(english.text).not.toContain("xeCJK");
   });

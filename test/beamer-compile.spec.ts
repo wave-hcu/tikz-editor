@@ -18,12 +18,16 @@ describe("beamer compile engine", () => {
 \end{document}`;
     const japanese = createBeamerCompileDocument(plain);
     expect(japanese.engine).toBe("xelatex");
+    expect(createBeamerCompileDocument(plain, "mincho").text).not.toContain("HaranoAjiGothic");
+    expect(createBeamerCompileDocument(plain, "gothic").text).not.toContain("HaranoAjiMincho");
+    expect(createBeamerCompileDocument("% !TeX program = lualatex\n" + plain, "mincho").text).toContain("\\setsansjfont[BoldFont=HaranoAjiMincho");
     expect(japanese.text).toContain("\\usepackage{xeCJK}");
     const lua = createBeamerCompileDocument(`% !TeX program = lualatex\n${plain}`);
     expect(lua.engine).toBe("lualatex");
     expect(lua.text).toContain("\\usepackage{luatexja}");
     const custom = plain.replace("\\begin{document}", "\\usepackage{xeCJK}\n\\setCJKmainfont{MyFont}\n\\begin{document}");
     expect(createBeamerCompileDocument(custom).text).not.toContain("HaranoAji");
+    expect(createBeamerCompileDocument(custom, "mincho").text).toBe(createBeamerCompileDocument(custom).text);
     expect(createBeamerCompileDocument(`% !TeX program = pdflatex\n${plain}`).engine).toBe("pdflatex");
     expect(beamerTexEngine("% 日本語\n" + deck(""))).toBe("pdflatex");
   });

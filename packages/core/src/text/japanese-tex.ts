@@ -8,10 +8,28 @@ export function hasJapaneseText(source: string): boolean {
   return JAPANESE_TEXT.test(visible);
 }
 
-// Use file names so a TeX Live installation also finds the fonts through kpathsea.
-export const XELATEX_JAPANESE_PREAMBLE = [
-  "\\usepackage{xeCJK}",
-  "\\setCJKmainfont[BoldFont=HaranoAjiMincho-Bold.otf]{HaranoAjiMincho-Regular.otf}",
-  "\\setCJKsansfont[BoldFont=HaranoAjiGothic-Bold.otf]{HaranoAjiGothic-Medium.otf}",
-  "\\setCJKmonofont{HaranoAjiGothic-Medium.otf}"
-];
+export type JapaneseFont = "auto" | "mincho" | "gothic";
+
+export const japaneseFamilies = {
+  mincho: "Harano Aji Mincho, Hiragino Mincho ProN, Yu Mincho, Noto Serif CJK JP, serif",
+  gothic: "Harano Aji Gothic, Hiragino Kaku Gothic ProN, Yu Gothic, Noto Sans CJK JP, sans-serif"
+};
+
+// Use file names so TeX Live finds the fonts through kpathsea.
+const mincho = "[BoldFont=HaranoAjiMincho-Bold.otf]{HaranoAjiMincho-Regular.otf}";
+const gothic = "[BoldFont=HaranoAjiGothic-Bold.otf]{HaranoAjiGothic-Medium.otf}";
+
+export function japanesePreambleLines(font: JapaneseFont = "auto", engine: "xelatex" | "lualatex" = "xelatex"): string[] {
+  const main = font === "gothic" ? gothic : mincho;
+  const sans = font === "mincho" ? mincho : gothic;
+  if (engine === "lualatex") {
+    if (font === "auto") return ["\\usepackage{luatexja}"];
+    return ["\\usepackage{luatexja-fontspec}", "\\setmainjfont" + main, "\\setsansjfont" + sans];
+  }
+  return [
+    "\\usepackage{xeCJK}",
+    "\\setCJKmainfont" + main,
+    "\\setCJKsansfont" + sans,
+    font === "auto" ? "\\setCJKmonofont{HaranoAjiGothic-Medium.otf}" : "\\setCJKmonofont" + main
+  ];
+}
