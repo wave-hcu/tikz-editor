@@ -1,3 +1,4 @@
+import { useTranslate } from "../../i18n/useLocale";
 import { useId, useMemo, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { createDocumentGraphicsResolverFromPreviewBundle } from "@tikz-editor/core/graphics";
 import type { BeamerImageCropHandle, BeamerImageCropTarget } from "@tikz-editor/core/beamer/index";
@@ -43,6 +44,7 @@ export function DeckCropOverlay({ target, scale, begin, onKeyDown }: {
   begin: (event: ReactPointerEvent<SVGElement>, target: CropHandleTarget) => void;
   onKeyDown: (event: KeyboardEvent<SVGElement>, target: CropHandleTarget) => void;
 }) {
+  const t = useTranslate();
   const clipId = useId();
   const href = useImageHref(target);
   const { bounds: kept, imageBounds: image } = target;
@@ -67,10 +69,10 @@ export function DeckCropOverlay({ target, scale, begin, onKeyDown }: {
       clipPath={`url(#${clipId})`} className={css.deckCropGhost} data-testid="deck-crop-ghost" /> : null}
     <rect x={image.x} y={image.y} width={image.width} height={image.height} className={css.deckCropImageOutline} />
     <rect x={kept.x} y={kept.y} width={kept.width} height={kept.height} className={css.deckCropWindow}
-      data-testid="deck-crop-move" role="button" tabIndex={0} aria-label="Move image inside crop"
+      data-testid="deck-crop-move" role="button" tabIndex={0} aria-label={t("Move image inside crop")}
       onPointerDown={(event) => { begin(event, { kind: "crop", crop: target, handle: "move" }); }}
       onKeyDown={(event) => { onKeyDown(event, { kind: "crop", crop: target, handle: "move" }); }}>
-      <title>Move image inside crop</title>
+      <title>{t("Move image inside crop")}</title>
     </rect>
     {HANDLES.map((h) => {
       const x = kept.x + h.x * kept.width;
@@ -79,7 +81,7 @@ export function DeckCropOverlay({ target, scale, begin, onKeyDown }: {
       return <g key={h.handle} className={css.deckCropHandle} style={{ cursor: h.cursor }} data-testid={`deck-crop-${h.handle}`}
         role="button" tabIndex={0} aria-label={`Crop from ${h.name}`}
         onPointerDown={(event) => { begin(event, handleTarget); }} onKeyDown={(event) => { onKeyDown(event, handleTarget); }}>
-        <title>Crop image</title>
+        <title>{t("Crop image")}</title>
         <rect x={x - hit} y={y - hit} width={hit * 2} height={hit * 2} fill="transparent" />
         <path d={grip(h)} className={css.deckCropGripHalo} />
         <path d={grip(h)} className={css.deckCropGrip} />

@@ -1,3 +1,4 @@
+import { useTranslate } from "../../i18n/useLocale";
 import { useEffect, useRef, useState } from "react";
 import { valueTagText } from "./canvas-value-tag";
 import type { CanvasContextOutline } from "./useCanvasContextOutlines";
@@ -11,6 +12,7 @@ import css from "./CanvasPanel.module.css";
  * The canvas keeps the keyboard throughout.
  */
 export function ContextOutlineTag(props: { outline: CanvasContextOutline; onPick: (id: string) => void }) {
+  const t = useTranslate();
   const { outline, onPick } = props;
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLSpanElement | null>(null);
@@ -46,7 +48,7 @@ export function ContextOutlineTag(props: { outline: CanvasContextOutline; onPick
         <button
           type="button"
           className={`${css.contextOutlineTagButton} ${css.contextOutlineValueTag}`}
-          title="Edit values"
+          title={t("Edit values")}
           data-testid="canvas-context-outline-values"
           onPointerDown={keepFocus}
           onClick={() => { pick("values"); }}
@@ -70,7 +72,7 @@ export function ContextOutlineTag(props: { outline: CanvasContextOutline; onPick
         <button
           type="button"
           className={css.contextOutlineTagButton}
-          aria-label="More"
+          aria-label={t("More")}
           aria-haspopup="menu"
           aria-expanded={open}
           data-testid="canvas-context-outline-more"

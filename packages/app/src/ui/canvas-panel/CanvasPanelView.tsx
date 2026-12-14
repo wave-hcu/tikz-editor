@@ -1,3 +1,4 @@
+import { useTranslate } from "../../i18n/useLocale";
 import { GraphicsNoticeToast } from "./GraphicsNoticeToast";
 import {
   useEffect,
@@ -222,6 +223,7 @@ type CanvasPanelViewProps = {
 };
 
 export function CanvasPanelView(props: CanvasPanelViewProps) {
+  const t = useTranslate();
   const {
     showRulers,
     viewportSize,
@@ -517,7 +519,7 @@ export function CanvasPanelView(props: CanvasPanelViewProps) {
           {assistantLockReason ? <div className={css.lockOverlay} data-testid="canvas-lock-overlay" data-select="text">{assistantLockReason}</div> : null}
           {!svgResult ? (
             <div className={css.noSvg} data-testid="canvas-no-svg" data-select="text">
-              {noActiveFigure ? "Select a figure to edit." : (snapshot.source ? "Computing…" : "No source")}
+              {noActiveFigure ? t("Select a figure to edit.") : (snapshot.source ? "Computing…" : "No source")}
             </div>
           ) : (
             <div
@@ -928,7 +930,7 @@ export function CanvasPanelView(props: CanvasPanelViewProps) {
               style={{ left: box.left, top: box.top, width: box.width, height: box.height }}
               data-testid="canvas-ghost-slot"
               data-ghost-kind={box.kind}
-              title={GHOST_SLOT_TITLES[box.kind]}
+              title={t(GHOST_SLOT_TITLES[box.kind])}
               onPointerDown={(event) => {
                 event.stopPropagation();
                 event.preventDefault();
@@ -993,7 +995,7 @@ export function CanvasPanelView(props: CanvasPanelViewProps) {
                 <span className={css.commandChipGhost}>{canvasTextEdit.commandChip.ghost}</span>
               </div>
               {canvasTextEdit.commandChip.candidates.length > 0 ? (
-                <ul className={css.commandChipList} role="listbox" aria-label="Command completions">
+                <ul className={css.commandChipList} role="listbox" aria-label={t("Command completions")}>
                   {canvasTextEdit.commandChip.candidates.map((candidate, index) => (
                     <li
                       key={candidate.name}
@@ -1219,7 +1221,7 @@ export function CanvasPanelView(props: CanvasPanelViewProps) {
                       className={css.dragTooltipRow}
                       data-testid="canvas-drag-tooltip-row"
                     >
-                      <span className={css.dragTooltipLabel}>{row.label}:</span>
+                      <span className={css.dragTooltipLabel}>{t(row.label)}:</span>
                       <span className={css.dragTooltipValue}>{row.value}</span>
                     </div>
                   ))}
@@ -1240,7 +1242,7 @@ export function CanvasPanelView(props: CanvasPanelViewProps) {
           ) : null}
 
           {warning && (
-            <RenderedTooltip content="Click to copy message" block>
+            <RenderedTooltip content={t("Click to copy message")} block>
               <div
                 className={css.warningBar}
                 data-select="text"
@@ -1248,16 +1250,16 @@ export function CanvasPanelView(props: CanvasPanelViewProps) {
                 onKeyDown={onWarningBarKeyDown}
                 role="button"
                 tabIndex={0}
-                aria-label="Warning message. Click to copy."
+                aria-label={t("Warning message. Click to copy.")}
                 data-testid="canvas-warning-message"
               >
-                {warning}
+                {t(warning)}
               </div>
             </RenderedTooltip>
           )}
           {selectionHint && !warning ? (
             <div className={css.selectionHint} data-testid="canvas-selection-hint" data-select="text">
-              {selectionHint}
+              {t(selectionHint)}
             </div>
           ) : null}
           {nestedFigureBreadcrumb ? (
@@ -1270,7 +1272,7 @@ export function CanvasPanelView(props: CanvasPanelViewProps) {
                 type="button"
                 className={css.nestedFigureBreadcrumbLink}
                 onClick={nestedFigureBreadcrumb.onExit}
-                aria-label={`Back to ${nestedFigureBreadcrumb.slideLabel}`}
+                aria-label={t("Back to {name}", { name: nestedFigureBreadcrumb.slideLabel })}
                 data-testid="nested-figure-breadcrumb-exit"
               >
                 {nestedFigureBreadcrumb.slideLabel}
@@ -1282,13 +1284,13 @@ export function CanvasPanelView(props: CanvasPanelViewProps) {
             </div>
           ) : null}
           {deckStepper ? (
-            <div className={css.deckStepper} role="group" aria-label="Overlay steps" data-testid="deck-step-scrubber" data-select="chrome">
+            <div className={css.deckStepper} role="group" aria-label={t("Overlay steps")} data-testid="deck-step-scrubber" data-select="chrome">
               <button
                 type="button"
                 className={css.deckStepperButton}
                 disabled={deckStepper.step <= 1}
                 onClick={() => { deckStepper.onStepChange(deckStepper.step - 1); }}
-                aria-label="Previous overlay step"
+                aria-label={t("Previous overlay step")}
                 data-testid="deck-step-prev"
               >
                 ◀
@@ -1299,7 +1301,7 @@ export function CanvasPanelView(props: CanvasPanelViewProps) {
                     key={item.step}
                     type="button"
                     className={css.deckStepperStep}
-                    aria-label={`Overlay step ${item.step} of ${deckStepper.stepCount}`}
+                    aria-label={t("Overlay step {step} of {total}", { step: item.step, total: deckStepper.stepCount })}
                     aria-current={item.step === deckStepper.step ? "step" : undefined}
                     onClick={() => { if (item.step !== deckStepper.step) deckStepper.onStepChange(item.step); }}
                     data-testid={`deck-step-${item.step}`}
@@ -1311,7 +1313,7 @@ export function CanvasPanelView(props: CanvasPanelViewProps) {
                 className={css.deckStepperButton}
                 disabled={deckStepper.step >= deckStepper.stepCount}
                 onClick={() => { deckStepper.onStepChange(deckStepper.step + 1); }}
-                aria-label="Next overlay step"
+                aria-label={t("Next overlay step")}
                 data-testid="deck-step-next"
               >
                 ▶

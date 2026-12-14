@@ -1,3 +1,4 @@
+import { useTranslate } from "../../i18n/useLocale";
 import {
   RiArrowDownSLine,
   RiArrowRightSLine,
@@ -53,6 +54,7 @@ type ObjectsAction = {
 };
 
 export function ObjectsPanel() {
+  const t = useTranslate();
   const activeDocumentId = useEditorStore((s) => s.activeDocumentId);
   const activeRootId = useEditorStore((s) => s.activeRootId);
   const activeHandleId = useEditorStore((s) => s.activeHandleId);
@@ -262,7 +264,7 @@ export function ObjectsPanel() {
     return (
       <SidePanel className={css.panel ?? ""}>
         <SidePanel.Content className={css.content ?? ""}>
-          <div className={css.empty}>No scene objects in the current figure.</div>
+          <div className={css.empty}>{t("No scene objects in the current figure.")}</div>
         </SidePanel.Content>
       </SidePanel>
     );
@@ -272,11 +274,11 @@ export function ObjectsPanel() {
     <SidePanel className={css.panel ?? ""} data-testid="objects-panel">
       <SidePanel.Content className={css.content ?? ""}>
         <div className={css.toolbar}>
-          <div className={css.multiArrangeGroup} role="group" aria-label="Group selection actions">
-            {groupActions.map((action) => renderActionButton(action))}
+          <div className={css.multiArrangeGroup} role="group" aria-label={t("Group selection actions")}>
+            {groupActions.map((action) => renderActionButton(action, t))}
           </div>
-          <div className={css.multiArrangeGroup} role="group" aria-label="Reorder selection actions">
-            {reorderActions.map((action) => renderActionButton(action))}
+          <div className={css.multiArrangeGroup} role="group" aria-label={t("Reorder selection actions")}>
+            {reorderActions.map((action) => renderActionButton(action, t))}
           </div>
         </div>
         {/* Focusable so a click on a row focuses the outline (WebKit does not focus
@@ -348,7 +350,7 @@ export function ObjectsPanel() {
                 }}
               >
                 <div className={css.treeCell} style={{ paddingLeft: depth * 12 }}>
-                  <RenderedTooltip content={collapsedIds.has(node.id) ? `Expand ${node.title}` : `Collapse ${node.title}`}>
+                  <RenderedTooltip content={collapsedIds.has(node.id) ? t("Expand {name}", { name: node.title }) : t("Collapse {name}", { name: node.title })}>
                     <button
                       type="button"
                       className={node.childCount > 0 ? css.disclosure : [css.disclosure, css.iconButtonDisabled].join(" ")}
@@ -367,7 +369,7 @@ export function ObjectsPanel() {
                           return next;
                         });
                       }}
-                      aria-label={collapsedIds.has(node.id) ? `Expand ${node.title}` : `Collapse ${node.title}`}
+                      aria-label={collapsedIds.has(node.id) ? t("Expand {name}", { name: node.title }) : t("Collapse {name}", { name: node.title })}
                     >
                       {node.childCount > 0 ? (
                         collapsedIds.has(node.id) ? <RiArrowRightSLine size={12} /> : <RiArrowDownSLine size={12} />
@@ -406,7 +408,7 @@ export function ObjectsPanel() {
                     </button>
                   )}
                 </div>
-                <RenderedTooltip content={node.hidden ? `Show ${node.title}` : `Hide ${node.title}`}>
+                <RenderedTooltip content={node.hidden ? t("Show {name}", { name: node.title }) : t("Hide {name}", { name: node.title })}>
                   <button
                     type="button"
                     className={[css.iconButton, css.visibilityButton, node.hidden ? css.visibilityHidden : ""].filter(Boolean).join(" ")}
@@ -415,7 +417,7 @@ export function ObjectsPanel() {
                       event.stopPropagation();
                       toggleVisibility(node);
                     }}
-                    aria-label={node.hidden ? `Show ${node.title}` : `Hide ${node.title}`}
+                    aria-label={node.hidden ? t("Show {name}", { name: node.title }) : t("Hide {name}", { name: node.title })}
                   >
                     {node.hidden ? <RiEyeOffLine size={13} /> : <RiEyeLine size={13} />}
                   </button>
@@ -429,15 +431,15 @@ export function ObjectsPanel() {
   );
 }
 
-function renderActionButton(action: ObjectsAction) {
-  const title = action.enabled || !action.reason ? action.label : `${action.label}\n${action.reason}`;
+function renderActionButton(action: ObjectsAction, t: ReturnType<typeof useTranslate>) {
+  const title = action.enabled || !action.reason ? t(action.label) : `${t(action.label)}\n${t(action.reason)}`;
   const Icon = action.icon;
   return (
     <RenderedTooltip key={action.id} content={title}>
       <button
         type="button"
         className={css.multiArrangeIconButton}
-        aria-label={action.label}
+        aria-label={t(action.label)}
         disabled={!action.enabled}
         onClick={() => {
           action.run();

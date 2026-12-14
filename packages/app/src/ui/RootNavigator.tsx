@@ -1,3 +1,4 @@
+import { useTranslate } from "../i18n/useLocale";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
 import { resolveBeamerPageGeometry, scanBeamerDocument, type BeamerDocumentModel, type BeamerSlideDestination } from "@tikz-editor/core/beamer/index";
 import { formatDocumentRootId, parseDocumentRootId } from "@tikz-editor/core/document/root-id";
@@ -20,6 +21,7 @@ const collapsedByDocument = new Map<string, Set<string>>();
 const DRAG_TYPE = "application/x-tikz-editor-slides";
 
 export function RootNavigator({ vertical = false }: { vertical?: boolean }) {
+  const t = useTranslate();
   const documentId = useEditorStore(s => s.activeDocumentId);
   const scrollKey = `${documentId}\u0000${vertical ? "column" : "row"}`;
   const source = useEditorStore(s => s.source);
@@ -452,7 +454,7 @@ export function RootNavigator({ vertical = false }: { vertical?: boolean }) {
         }
         clearDrag();
       }}>
-      <div className={css.items} role="list" aria-label={deckMode ? "Slides" : "Figures"}>
+      <div className={css.items} role="list" aria-label={deckMode ? t("Slides") : t("Figures")}>
         {entries.map(entry => entry.kind === "section" ?
           <div key={entry.id} role="heading" aria-level={entry.level + 1} data-section-id={entry.id} data-level={entry.level}
             data-drop={drop?.key === entry.id ? drop.edge : undefined} className={css.section}>
@@ -467,7 +469,7 @@ export function RootNavigator({ vertical = false }: { vertical?: boolean }) {
             aspectRatio={layout === "strip" ? undefined : previewAspectRatio} />)}
         <div className={css.endDrop} data-drop={drop?.key === "end" ? "after" : undefined} aria-hidden="true" />
       </div>
-      {!roots.length && deckMode ? <div className={css.empty}>No slides</div> : null}
+      {!roots.length && deckMode ? <div className={css.empty}>{t("No slides")}</div> : null}
     </div>
     {manager.menu}
     {manager.review}

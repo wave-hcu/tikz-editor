@@ -1,3 +1,5 @@
+import { buildCanvasContextMenuDefinition } from "../../packages/app/src/context-menu";
+import type { AppMenuItem } from "../../packages/app/src/app-menu";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -26,6 +28,24 @@ describe("localized document actions", () => {
       createElement(FileConflictModal, { documentTitle: "図 {name}.tex", onChoose() {} })));
     expect(html).toContain("「図 {name}.tex」が TikZ Editor の外で変更されました．");
     for (const action of ["ディスクから再読み込み", "そのまま上書き保存", "キャンセル"]) expect(html).toContain(action);
+  });
+
+  it("translates canvas commands and their nested menu labels", () => {
+    const t = getTranslator("ja");
+    const missing = new Set<string>();
+    function visit(items: readonly AppMenuItem[]) {
+      for (const item of items) {
+        if (item.kind === "separator") continue;
+        if (t(item.label) === item.label) missing.add(item.label);
+        if (item.kind === "submenu") visit(item.items);
+      }
+    }
+    Object.values(buildCanvasContextMenuDefinition({
+      includeFlattenForeach: true,
+      includePathSubmenuForSingleSelection: true,
+      includeEditEquationForSingleNode: true
+    })).forEach(visit);
+    expect([...missing]).toEqual([]);
   });
 
   it("keeps placeholders in both languages and leaves unknown messages alone", () => {

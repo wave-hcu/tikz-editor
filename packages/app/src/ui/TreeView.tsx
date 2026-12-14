@@ -1,3 +1,4 @@
+import { useTranslate } from "../i18n/useLocale";
 import { requireArrayValue } from "@tikz-editor/core/utils/collections";
 import type { Tree } from "@lezer/common";
 import { useState, useMemo } from "react";
@@ -106,9 +107,10 @@ export function TreeView({
   source: string;
   onHover: (range: [number, number] | null) => void;
 }) {
+  const t = useTranslate();
   const nodes = useMemo(() => (tree ? buildTree(tree, source) : []), [tree, source]);
 
-  if (!tree) return <div style={{ padding: 8, color: "#808080" }}>No parse tree</div>;
+  if (!tree) return <div style={{ padding: 8, color: "#808080" }}>{t("No parse tree")}</div>;
 
   return (
     <div>

@@ -42,7 +42,7 @@ import { createSingleFlightScheduler } from "./compute-scheduler";
 import { yieldToBrowser } from "../yield-to-browser";
 import { computeTrigger, isInteractiveEdit } from "./compute-trigger";
 import { buildRepeatPreviewScene } from "./repeat-preview";
-import { LocaleContext, useEditorLocale } from "../i18n/useLocale";
+import { LocaleContext, useEditorLocale, useTranslate } from "../i18n/useLocale";
 import type { Locale } from "../i18n/locale";
 import { useSettingsStore } from "../settings/useSettingsStore";
 import { getActiveEditorPlatform } from "../platform/current";
@@ -283,6 +283,7 @@ export function App() {
 }
 
 function EditorApp({ locale }: { locale: Locale }) {
+  const t = useTranslate();
   useEffect(() => { document.documentElement.lang = locale; }, [locale]);
   const presentation = useSyncExternalStore(presentationService.subscribe, presentationService.getState);
   const [showPresentationOptions, setShowPresentationOptions] = useState(false);
@@ -2241,8 +2242,8 @@ function EditorApp({ locale }: { locale: Locale }) {
             updateChip={updateChip}
           />
           {windowsLook ? null : tabStrip}
-          {presentation.error ? <div className={presentationCss.feedback} role="alert"><span>{presentation.error}</span><Modal.SecondaryButton onClick={handlePresentationOptions}>Presentation Options…</Modal.SecondaryButton><Modal.SecondaryButton onClick={presentationService.clearError}>Dismiss</Modal.SecondaryButton></div> : null}
-          {presentation.snapshot && !presentation.snapshot.outputAvailable ? <div className={presentationCss.feedback} role="status"><span>Audience output is closed.</span><Modal.SecondaryButton onClick={handlePresentationOptions}>Choose Audience Output…</Modal.SecondaryButton></div> : null}
+          {presentation.error ? <div className={presentationCss.feedback} role="alert"><span>{presentation.error}</span><Modal.SecondaryButton onClick={handlePresentationOptions}>{t("Presentation Options…")}</Modal.SecondaryButton><Modal.SecondaryButton onClick={presentationService.clearError}>{t("Dismiss")}</Modal.SecondaryButton></div> : null}
+          {presentation.snapshot && !presentation.snapshot.outputAvailable ? <div className={presentationCss.feedback} role="status"><span>{t("Audience output is closed.")}</span><Modal.SecondaryButton onClick={handlePresentationOptions}>{t("Choose Audience Output…")}</Modal.SecondaryButton></div> : null}
           <div className={css.body}>
             <DockLayout
               repeatPreviewModel={repeatPreviewModel}
@@ -2486,7 +2487,7 @@ function EditorApp({ locale }: { locale: Locale }) {
         </Suspense>
       ) : null}
       {isDragOver ? (
-        <div className={css.dropOverlay}>Drop to open</div>
+        <div className={css.dropOverlay}>{t("Drop to open")}</div>
       ) : null}
     </div>
   );

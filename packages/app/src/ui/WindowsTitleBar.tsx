@@ -1,3 +1,4 @@
+import { useTranslate } from "../i18n/useLocale";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { PlatformWindowFrame } from "../platform/types";
 import appIcon from "../assets/app-icon-32.png";
@@ -11,6 +12,7 @@ const ACCENT_SHADES = ["light3", "light2", "light1", "base", "dark1", "dark2", "
  * Without a frame (the web preview) the caption buttons are only drawn.
  */
 export function WindowsTitleBar({ frame, children }: { frame: PlatformWindowFrame | null; children: ReactNode }) {
+  const t = useTranslate();
   const [maximized, setMaximized] = useState(false);
   const [maximizeHovered, setMaximizeHovered] = useState(false);
   const maximizeRef = useRef<HTMLButtonElement | null>(null);
@@ -69,7 +71,7 @@ export function WindowsTitleBar({ frame, children }: { frame: PlatformWindowFram
       {children}
       <div className={css.dragSpace} data-tauri-drag-region />
       <div className={css.captions}>
-        <button type="button" tabIndex={-1} className={css.caption} aria-label="Minimize" onClick={() => { void frame?.minimize(); }}>
+        <button type="button" tabIndex={-1} className={css.caption} aria-label={t("Minimize")} onClick={() => { void frame?.minimize(); }}>
           <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5.5h10" /></svg>
         </button>
         <button
@@ -86,7 +88,7 @@ export function WindowsTitleBar({ frame, children }: { frame: PlatformWindowFram
             <svg viewBox="0 0 10 10" aria-hidden="true"><rect x=".5" y=".5" width="9" height="9" rx="1.5" /></svg>
           )}
         </button>
-        <button type="button" tabIndex={-1} className={[css.caption, css.captionClose].join(" ")} aria-label="Close" onClick={() => { void frame?.close(); }}>
+        <button type="button" tabIndex={-1} className={[css.caption, css.captionClose].join(" ")} aria-label={t("Close")} onClick={() => { void frame?.close(); }}>
           <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M.5 .5l9 9M9.5 .5l-9 9" /></svg>
         </button>
       </div>

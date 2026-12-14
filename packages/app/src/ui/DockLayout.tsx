@@ -1,3 +1,4 @@
+import { useTranslate } from "../i18n/useLocale";
 import { isRecord } from "../validation";
 import { Activity, Suspense, memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Layout, Model, Actions, DockLocation, TabSetNode, type IJsonModel, type TabNode } from "flexlayout-react";
@@ -468,6 +469,7 @@ export const DockLayout = memo(function DockLayout(props: DockLayoutProps) {
 });
 
 function DocumentDockLayout({ repeatPreviewModel, onSubmitPrompt, onInterruptTurn, onNewChat, kind }: DockLayoutProps & { kind: DockLayoutKind }) {
+  const t = useTranslate();
   const dispatch = useEditorStore((s) => s.dispatch);
   const [layout, setLayout] = useState(() => ({ kind, model: createInitialModel(kind) }));
   // Keep FlexLayout mounted: its document visibility listener survives an
@@ -487,13 +489,13 @@ function DocumentDockLayout({ repeatPreviewModel, onSubmitPrompt, onInterruptTur
       switch (component) {
         case "source":
           return (
-            <Suspense fallback={<div style={{ display: "grid", placeItems: "center", height: "100%" }}>Loading source editor…</div>}>
+            <Suspense fallback={<div style={{ display: "grid", placeItems: "center", height: "100%" }}>{t("Loading source editor…")}</div>}>
               <MemoSourcePanel />
             </Suspense>
           );
         case "canvas":
           return (
-            <Suspense fallback={<div style={{ display: "grid", placeItems: "center", height: "100%" }}>Loading canvas…</div>}>
+            <Suspense fallback={<div style={{ display: "grid", placeItems: "center", height: "100%" }}>{t("Loading canvas…")}</div>}>
               <MemoCanvasPanel repeatPreviewModel={repeatPreviewModel} />
             </Suspense>
           );
@@ -520,12 +522,12 @@ function DocumentDockLayout({ repeatPreviewModel, onSubmitPrompt, onInterruptTur
         case "assistant":
           return <MemoAssistantPanel onSubmitPrompt={onSubmitPrompt} onInterruptTurn={onInterruptTurn} onNewChat={onNewChat} />;
         case undefined:
-          return <div>Unknown panel</div>;
+          return <div>{t("Unknown panel")}</div>;
         default:
-          return <div>Unknown panel: {component}</div>;
+          return <div>{t("Unknown panel:")} {component}</div>;
       }
     },
-    [repeatPreviewModel, onSubmitPrompt, onInterruptTurn, onNewChat, kind]
+    [repeatPreviewModel, onSubmitPrompt, onInterruptTurn, onNewChat, kind, t]
   );
 
   // On model change: persist + sync to Zustand

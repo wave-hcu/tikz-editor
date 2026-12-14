@@ -1,3 +1,4 @@
+import { useTranslate } from "../../i18n/useLocale";
 import { useEffect, useMemo, type KeyboardEvent, type RefObject } from "react";
 import { beamerColumnDividers, beamerImageCropTarget, beamerImageResizeTarget, beamerSpacingTargets, type BeamerFrameLayout, type BeamerObjectIndex, type BeamerObjectNode } from "@tikz-editor/core/beamer/index";
 import { useEditorStore } from "../../store/store";
@@ -11,6 +12,7 @@ export function DeckResizeOverlay({ source, layout, index, selected, scale, svgR
   source: string; layout: BeamerFrameLayout | null; index: BeamerObjectIndex | null;
   selected: BeamerObjectNode | null; scale: number; svgRef: RefObject<SVGSVGElement | null>; closeText: () => void;
 }) {
+  const t = useTranslate();
   const locked = useEditorStore((s) => s.documents[s.activeDocumentId]?.assistantLockReason != null);
   const toolMode = useEditorStore((s) => s.toolMode);
   const { dragging, begin, nudge } = useDeckResize({ source, layout, svgRef, closeText });
@@ -67,7 +69,7 @@ export function DeckResizeOverlay({ source, layout, index, selected, scale, svgR
           data-testid="deck-column-divider-source" role="button" aria-label={`Show column width ${i + 1} in Source`} tabIndex={0}
           onPointerDown={(event) => { if (event.button === 0) { event.preventDefault(); event.stopPropagation(); revealWidth(computed); } }}
           onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); revealWidth(computed); } }}>
-          <title>Show width in Source</title>
+          <title>{t("Show width in Source")}</title>
           <line x1={divider.x} x2={divider.x} y1={divider.y} y2={divider.y + divider.height} className={css.deckDividerHit} strokeWidth={12 / scale} />
           <line x1={divider.x} x2={divider.x} y1={divider.y} y2={divider.y + divider.height} className={css.deckDividerLine} />
         </g>;
@@ -114,7 +116,7 @@ export function DeckResizeOverlay({ source, layout, index, selected, scale, svgR
       return <g key={corner} className={css.deckImageCorner} style={{ cursor: corner === "nw" || corner === "se" ? "nwse-resize" : "nesw-resize" }}
         role="button" aria-label={`Resize image from ${name}`} tabIndex={0} data-testid={`deck-image-resize-${corner}`}
         onPointerDown={(event) => { begin(event, target); }} onKeyDown={(event) => { onKeyDown(event, target); }}>
-        <title>Resize image</title>
+        <title>{t("Resize image")}</title>
         <rect x={x - size} y={y - size} width={size * 2} height={size * 2} fill="transparent" />
         <rect x={x - size / 2} y={y - size / 2} width={size} height={size} className={css.handle} strokeWidth={1 / scale} />
       </g>;

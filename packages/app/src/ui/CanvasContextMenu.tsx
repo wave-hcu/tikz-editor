@@ -1,3 +1,4 @@
+import { useTranslate } from "../i18n/useLocale";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal, flushSync } from "react-dom";
 import {
@@ -63,6 +64,11 @@ function ContextMenuPopup({
   // Tap-toggled submenu (one per level); hover still opens submenus via CSS
   // for mouse users, but touch needs an explicit open state.
   const [openSubmenuKey, setOpenSubmenuKey] = useState<string | null>(null);
+  const t = useTranslate();
+  function menuLabel(label: string) {
+    const step = label.match(/step \(?(\d+)/u)?.[1];
+    return step ? t(label.replace(step, "{step}"), { step }) : t(label);
+  }
   const hasCheckItems = items.some(
     (item) => item.kind === "command" && bindings[item.commandId]?.checked != null
   );
@@ -114,7 +120,7 @@ function ContextMenuPopup({
                 }}
               >
                 {hasCheckItems ? <span className={css.check} /> : null}
-                <span className={css.label}>{item.label}</span>
+                <span className={css.label}>{menuLabel(item.label)}</span>
                 <span className={css.submenuArrow}>›</span>
               </button>
 
@@ -143,7 +149,7 @@ function ContextMenuPopup({
             role={role}
             aria-checked={binding?.checked}
             disabled={!binding?.enabled}
-            title={!binding?.enabled && binding?.reason ? binding.reason : undefined}
+            title={!binding?.enabled && binding?.reason ? t(binding.reason) : undefined}
             className={[css.item, hasCheckItems ? "" : css.itemNoCheck].filter(Boolean).join(" ")}
             data-testid={`canvas-context-cmd-${item.commandId}`}
             onClick={() => {
@@ -154,7 +160,7 @@ function ContextMenuPopup({
             }}
           >
             {hasCheckItems ? <span className={css.check}>{binding?.checked ? "✓" : ""}</span> : null}
-            <span className={css.label}>{item.label}</span>
+            <span className={css.label}>{menuLabel(item.label)}</span>
             <span className={css.shortcut}>{formatAccelerator(item.accelerator)}</span>
           </button>
         );
