@@ -15,6 +15,13 @@ it("recovers a usable toolbar from unknown or duplicated tool ids", () => {
     .toEqual(["addCircle", "select"]);
 });
 
+it("migrates implicit boundaries and remembers layouts without any separators", () => {
+  const ids = ["select", "addNode", "addLine"];
+  expect(toolbarItems(ids).map(item => item.kind)).toEqual(["tool", "separator", "tool", "separator", "tool"]);
+  expect(toolbarItems(ids, 2).map(item => item.id)).toEqual(ids);
+  expect(toolbarItems(["separator:0", "missing"], 2)).toEqual(DEFAULT_TOOLBAR);
+});
+
 it("reorders tools, pins a triangle, reloads, cancels and restores defaults", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const originalShow = HTMLDialogElement.prototype.showModal;
@@ -44,6 +51,28 @@ it("reorders tools, pins a triangle, reloads, cancels and restores defaults", as
     await drag("Select", "dragover");
     await drag("Select", "drop");
     await click("Hide Matrix");
+    await click("Add Separator");
+    await click("Add Separator");
+    await click("Hide Separator");
+    await click("Save");
+    const separators = () => host.querySelectorAll('[role="separator"][aria-orientation="vertical"]');
+    expect(separators()).toHaveLength(5);
+    const saved = loadSettings();
+    expect(saved.general.toolbarVersion).toBe(2);
+    await act(() => { useSettingsStore.setState({ settings: saved }); });
+    expect(separators()).toHaveLength(5);
+    await click("Customize Toolbar");
+    const previous = saved.general.toolbar!;
+    const index = previous.findIndex(id => id.startsWith("separator:"));
+    await click("Move Separator down");
+    await click("Save");
+    expect(loadSettings().general.toolbar?.[index + 1]).toBe(previous[index]);
+    await click("Customize Toolbar");
+    for (let i = 0; i < 5; i++) await click("Hide Separator");
+    await click("Save");
+    await act(() => { useSettingsStore.setState({ settings: loadSettings() }); });
+    expect(separators()).toHaveLength(0);
+    await click("Customize Toolbar");
     await click("Add Isosceles triangle");
     await click("Move Isosceles triangle up");
     await click("Save");
@@ -70,6 +99,8 @@ it("reorders tools, pins a triangle, reloads, cancels and restores defaults", as
         createElement(Toolbar, { onPresentationOptions: vi.fn() })));
     });
     await click("ツールバーをカスタマイズ");
+    await click("区切り線を追加");
+    await click("区切り線を上へ移動");
     await click("二等辺三角形を追加");
     await click("保存");
     expect(button("二等辺三角形")).toBeDefined();

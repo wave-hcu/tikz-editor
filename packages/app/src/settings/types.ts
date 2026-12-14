@@ -18,6 +18,7 @@ export type ColorScheme = "system" | "light" | "dark";
 export type GeneralSettings = {
   language: LanguagePreference;
   toolbar?: string[] | null;
+  toolbarVersion?: 2;
   uiFontSizePx: number;
   colorScheme: ColorScheme;
   canvasInvert: boolean;

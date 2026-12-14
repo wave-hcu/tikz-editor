@@ -15,7 +15,7 @@ export const japanese: Readonly<Partial<Record<string, string>>> = {
   "Rectangle node": "長方形ノード",
   "Circle node": "円ノード",
   "Ellipse node": "楕円ノード",
-  "All tools are on the toolbar.": "すべてのツールを表示しています．",
+  "Separator": "区切り線",
   "Cancel": "キャンセル",
   "Restore Defaults": "初期配置に戻す",
   "File": "ファイル",
