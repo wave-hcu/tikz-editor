@@ -37,3 +37,17 @@ describe("guarded native Quit", () => {
     expect(capture.enabled.filter(([id]) => id === APP_MENU_COMMAND_IDS.QUIT_APP).at(-1)).toEqual([APP_MENU_COMMAND_IDS.QUIT_APP, false]);
   });
 });
+
+it("rebuilds the macOS application menu when the interface language changes", async () => {
+  vi.stubGlobal("navigator", { platform: "MacIntel" });
+  const manager = createNativeDesktopMenuManager({
+    getBridge: () => ({ listRecentFiles: async () => ["/examples/Save"] }) as unknown as DesktopBridge,
+    dispatchCommand: vi.fn(), dispatchOpenRecent: vi.fn(), reportError: (_message, error) => { throw error; }
+  });
+  const definition = filterAppMenuDefinitionForTarget(APP_MENU_DEFINITION, "desktop-macos");
+  await manager.sync({ definition, commandStates: {}, locale: "en" });
+  capture.commands.length = 0;
+  await manager.sync({ definition, commandStates: {}, locale: "ja" });
+  expect(capture.commands).toContainEqual(expect.objectContaining({ id: "app.open-settings", text: "設定…" }));
+  expect(capture.commands).toContainEqual(expect.objectContaining({ id: "file.open-recent.0", text: "Save" }));
+});

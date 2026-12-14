@@ -1,3 +1,4 @@
+import type { PictureTexEngine } from "@tikz-editor/app/platform/types";
 import type { AppMenuCommandId } from "@tikz-editor/app/app-menu";
 import type {
   ArxivSourcePayload,
@@ -139,8 +140,8 @@ export type DesktopBridge = {
   onContextMenuCommand: (
     handler: (payload: { requestId: string; commandId: AppMenuCommandId }) => void
   ) => Promise<() => void>;
-  checkLatexAvailable: () => Promise<{ available: boolean; details: string }>;
-  compileTikz: (latexDocument: string, options?: { sourceDirectory?: string | null }) => Promise<string>;
+  checkLatexAvailable: (engine?: PictureTexEngine) => Promise<{ available: boolean; details: string }>;
+  compileTikz: (latexDocument: string, options?: { sourceDirectory?: string | null; engine?: PictureTexEngine }) => Promise<string>;
   readLastCompileLog: () => Promise<string>;
   compileLatexPdf: (latexDocument: string, options: { engine: string; sourceDirectory?: string | null; buildKey: string }) => Promise<{
     pdfBase64: string;
@@ -365,11 +366,12 @@ export function createDefaultBridge(): DesktopBridge {
         handler(event.payload);
       });
     },
-    checkLatexAvailable: async () => await invoke<{ available: boolean; details: string }>(
-      "desktop_check_latex_available"
+    checkLatexAvailable: async (engine) => await invoke<{ available: boolean; details: string }>(
+      "desktop_check_latex_available", engine ? { engine } : undefined
     ),
     compileTikz: async (latexDocument, options) => await invoke<string>("desktop_compile_tikz", {
       latexDocument,
+      ...(options?.engine ? { engine: options.engine } : {}),
       sourceDirectory: options?.sourceDirectory ?? null
     }),
     readLastCompileLog: async () => await invoke<string>("desktop_read_last_compile_log"),

@@ -1,3 +1,5 @@
+import { getTranslator } from "../i18n/locale";
+import { useTranslate } from "../i18n/useLocale";
 import { useCallback, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Actions, DockLocation, Orientation, RowNode, TabNode, TabSetNode, type BorderNode, type ITabRenderValues, type ITabSetRenderValues, type Model } from "flexlayout-react";
 import {
@@ -211,15 +213,15 @@ function uiScale(): number {
  * first render) shows icons only, and the modes are far enough apart that a
  * frame rendered with a stale width during a resize recovers on the next.
  */
-function tabStripMode(tabset: TabSetNode): "labels" | "selectedLabel" | "icons" {
+function tabStripMode(tabset: TabSetNode, t: (message: string) => string): "labels" | "selectedLabel" | "icons" {
   const width = tabset.getRect().width / uiScale() - FIT_MARGIN_PX;
   if (!(width > 0)) return "icons";
   const tabs = tabset.getChildren().filter((child): child is TabNode => child instanceof TabNode);
-  const labels = tabs.reduce((sum, tab) => sum + labelWidth(tab.getName()) + TAB_CHROME_PX + (tab.isEnableClose() ? TAB_CLOSE_PX : 0), STRIP_CHROME_PX);
+  const labels = tabs.reduce((sum, tab) => sum + labelWidth(t(tab.getName())) + TAB_CHROME_PX + (tab.isEnableClose() ? TAB_CLOSE_PX : 0), STRIP_CHROME_PX);
   if (labels <= width) return "labels";
   const selected = tabset.getSelectedNode();
   const selectedLabel = selected instanceof TabNode
-    ? STRIP_CHROME_PX + labelWidth(selected.getName()) + TAB_CHROME_PX + TAB_ICON_PX + TAB_CLOSE_PX + (tabs.length - 1) * ICON_TAB_PX
+    ? STRIP_CHROME_PX + labelWidth(t(selected.getName())) + TAB_CHROME_PX + TAB_ICON_PX + TAB_CLOSE_PX + (tabs.length - 1) * ICON_TAB_PX
     : Infinity;
   return selectedLabel <= width ? "selectedLabel" : "icons";
 }
@@ -230,8 +232,8 @@ function tabStripMode(tabset: TabSetNode): "labels" | "selectedLabel" | "icons" 
  * inactive tabs keep only their icon; the label stays in the DOM, visually
  * hidden, for screen readers and for tests that select tabs by name.
  */
-export function renderDockTab(node: TabNode, values: ITabRenderValues, kind: DockLayoutKind, onLaidOut: (tabset: TabSetNode) => void): void {
-  const name = node.getName();
+export function renderDockTab(node: TabNode, values: ITabRenderValues, kind: DockLayoutKind, onLaidOut: (tabset: TabSetNode) => void, t = getTranslator("en")): void {
+  const name = t(node.getName());
   const parent = node.getParent();
   if (!(parent instanceof TabSetNode)) return;
   const stretch = parent.isEnableSingleTabStretch() && parent.getChildren().length === 1;
@@ -241,7 +243,7 @@ export function renderDockTab(node: TabNode, values: ITabRenderValues, kind: Doc
     return;
   }
   const icon = panelIcon(node.getComponent() ?? node.getId(), kind);
-  const mode = tabStripMode(parent);
+  const mode = tabStripMode(parent, t);
   onLaidOut(parent);
   if (mode === "labels" || icon == null) {
     values.content = label;
@@ -282,6 +284,7 @@ function dockMenuPanels(model: Model, tabset: TabSetNode, kind: DockLayoutKind):
 }
 
 export function useDockPanelMenus(host: DockMenuHost, kind: DockLayoutKind) {
+  const t = useTranslate();
   const [menu, setMenu] = useState<OpenMenu | null>(null);
 
   const show = useCallback((event: MouseEvent<HTMLElement>, items: readonly AppMenuItem[], bindings: CommandBindings) => {
@@ -326,13 +329,13 @@ export function useDockPanelMenus(host: DockMenuHost, kind: DockLayoutKind) {
       [IDS.PANEL_MOVE_RIGHT]: move("right"),
     };
     show(event, [
-      { kind: "command", commandId: IDS.PANEL_CLOSE, label: `Close “${tab.getName()}”` },
+      { kind: "command", commandId: IDS.PANEL_CLOSE, label: t("Close “{panel}”", { panel: t(tab.getName()) }) },
       { kind: "separator" },
-      { kind: "command", commandId: IDS.PANEL_MOVE_LEFT, label: "Move to Left Side" },
-      { kind: "command", commandId: IDS.PANEL_MOVE_BELOW_CANVAS, label: "Move Below Canvas" },
-      { kind: "command", commandId: IDS.PANEL_MOVE_RIGHT, label: "Move to Right Side" },
+      { kind: "command", commandId: IDS.PANEL_MOVE_LEFT, label: t("Move to Left Side") },
+      { kind: "command", commandId: IDS.PANEL_MOVE_BELOW_CANVAS, label: t("Move Below Canvas") },
+      { kind: "command", commandId: IDS.PANEL_MOVE_RIGHT, label: t("Move to Right Side") },
     ], bindings);
-  }, [host, show]);
+  }, [host, show, t]);
 
   const onRenderTabSet = useCallback((node: TabSetNode | BorderNode, values: ITabSetRenderValues) => {
     if (!(node instanceof TabSetNode)) return;
@@ -343,8 +346,8 @@ export function useDockPanelMenus(host: DockMenuHost, kind: DockLayoutKind) {
         key="dock-menu"
         type="button"
         className="flexlayout__tab_toolbar_button dock-menu-button"
-        title="Show or hide panels"
-        aria-label="Show or hide panels"
+        title={t("Show or hide panels")}
+        aria-label={t("Show or hide panels")}
         onPointerDown={(event) => { event.stopPropagation(); }}
         onClick={(event) => {
           const model = host.getModel();
@@ -354,7 +357,7 @@ export function useDockPanelMenus(host: DockMenuHost, kind: DockLayoutKind) {
             const commandId = TOGGLE_COMMANDS[panelId];
             if (commandId === undefined) continue;
             bindings[commandId] = { enabled: true, checked: model.getNodeById(panelId) != null, run: () => { host.togglePanel(panelId); } };
-            items.push({ kind: "command", commandId, label: panelTitle(panelId, kind) });
+            items.push({ kind: "command", commandId, label: t(panelTitle(panelId, kind)) });
           }
           show(event, items, bindings);
         }}
@@ -362,7 +365,7 @@ export function useDockPanelMenus(host: DockMenuHost, kind: DockLayoutKind) {
         <RiArrowDownSLine size={13} aria-hidden="true" />
       </button>
     );
-  }, [host, kind, show]);
+  }, [host, kind, show, t]);
 
   // flexlayout measures a strip after rendering its tabs and does not render
   // them again for that alone, so tabs can be laid out for a stale width: none
@@ -386,7 +389,7 @@ export function useDockPanelMenus(host: DockMenuHost, kind: DockLayoutKind) {
     };
     requestAnimationFrame(() => { check(10); });
   }, [host]);
-  const onRenderTab = useCallback((node: TabNode, values: ITabRenderValues) => { renderDockTab(node, values, kind, onLaidOut); }, [kind, onLaidOut]);
+  const onRenderTab = useCallback((node: TabNode, values: ITabRenderValues) => { renderDockTab(node, values, kind, onLaidOut, t); }, [kind, onLaidOut, t]);
 
   const close = useCallback(() => { setMenu(null); }, []);
   const element = menu ? (

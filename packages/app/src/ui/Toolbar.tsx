@@ -1,3 +1,4 @@
+import { useTranslate } from "../i18n/useLocale";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { RiDownloadCloudLine } from "@remixicon/react";
 import { useProjectNamedColorSwatches } from "../colors/project-named-colors";
@@ -55,6 +56,7 @@ type ToolbarProps = {
 };
 
 export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand, menuBar = null }: ToolbarProps) {
+  const t = useTranslate();
   const documentId = useEditorStore(s => s.activeDocumentId);
   const drawingSurface = useEditorStore(s => s.documentKind !== "beamer" || parseDocumentRootId(s.activeRootId ?? "") != null);
   const toolMode = useEditorStore((s) => s.toolMode);
@@ -118,9 +120,9 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
   const renderPopup = (popupKind: ToolPopupKind) => {
     if (popupKind === "bucket-color") {
       return (
-        <ToolbarPopupSection title="Bucket Color">
+        <ToolbarPopupSection title={t("Bucket Color")}>
           <ColorPicker
-            ariaLabel="Bucket fill color"
+            ariaLabel={t("Bucket fill color")}
             value={bucketFillColor}
             syntaxValue={bucketFillColor}
             options={TOOL_COLOR_OPTIONS}
@@ -137,7 +139,7 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
     }
     if (popupKind === "shape-picker") {
       return (
-        <ToolbarPopupSection title="Shape">
+        <ToolbarPopupSection title={t("Shape")}>
           <ToolbarPopupVisualChoiceGrid
             choices={SHAPE_POPUP_CHOICES}
             selectedId={selectedAddShape}
@@ -160,7 +162,7 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
       const isSelected = (row: number, column: number): boolean =>
         row <= matrixPreviewRows && column <= matrixPreviewColumns;
       return (
-        <ToolbarPopupSection title={`Insert Matrix (${matrixPreviewColumns} x ${matrixPreviewRows})`}>
+        <ToolbarPopupSection title={`${t("Insert Matrix")} (${matrixPreviewColumns} x ${matrixPreviewRows})`}>
           <div
             className={popupCss.matrixPicker}
             data-testid="toolbar-matrix-picker-grid"
@@ -185,7 +187,7 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
                       setOpenPopupMode(null);
                     }}
                     data-testid={`toolbar-matrix-picker-cell-${row}-${column}`}
-                    aria-label={`${row} rows by ${column} columns`}
+                    aria-label={t("{rows} rows by {columns} columns", { rows: row, columns: column })}
                     aria-selected={isSelected(row, column)}
                   />
                 ))}
@@ -204,8 +206,8 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
     const capability = getToolCapabilityStatus(mode);
     const unsupported = capability.status === "unsupported";
     const buttonTitle = unsupported
-      ? `${toolDef.title}\n${capability.reason}`
-      : toolDef.title;
+      ? `${t(toolDef.title)}\n${capability.reason}`
+      : t(toolDef.title);
     const Icon = toolDef.icon;
     const isActive = toolMode === mode;
 
@@ -225,7 +227,7 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
             <button
               type="button"
               className={[css.btn, css.splitButtonMain, isActive ? css.btnActive : ""].filter(Boolean).join(" ")}
-              aria-label={toolDef.label}
+              aria-label={t(toolDef.label)}
               disabled={unsupported}
               onClick={() => {
                 dispatch({ type: "SET_TOOL_MODE", mode: isActive ? "select" : mode });
@@ -239,11 +241,11 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
               />
             </button>
           </RenderedTooltip>
-          <RenderedTooltip content="Choose bucket color">
+          <RenderedTooltip content={t("Choose bucket color")}>
             <button
               type="button"
               className={[css.btn, css.splitButtonCaret, isActive ? css.btnActive : ""].filter(Boolean).join(" ")}
-              aria-label="Choose bucket color"
+              aria-label={t("Choose bucket color")}
               aria-haspopup="dialog"
               aria-expanded={openPopupMode === mode}
               disabled={unsupported}
@@ -268,8 +270,8 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
     const capability = getToolCapabilityStatus(mode);
     const unsupported = capability.status === "unsupported";
     const buttonTitle = unsupported
-      ? `${toolDef.title}\n${capability.reason}`
-      : toolDef.title;
+      ? `${t(toolDef.title)}\n${capability.reason}`
+      : t(toolDef.title);
     const Icon = toolDef.icon;
     const isActive = toolMode === mode;
 
@@ -285,7 +287,7 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
           <button
             type="button"
             className={[css.btn, isActive ? css.btnActive : ""].filter(Boolean).join(" ")}
-            aria-label={toolDef.label}
+            aria-label={t(toolDef.label)}
             aria-haspopup="dialog"
             aria-expanded={openPopupMode === mode}
             disabled={unsupported}
@@ -308,8 +310,8 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
     const capability = getToolCapabilityStatus(mode);
     const unsupported = capability.status === "unsupported";
     const buttonTitle = unsupported
-      ? `${toolDef.title}\n${capability.reason}`
-      : toolDef.title;
+      ? `${t(toolDef.title)}\n${capability.reason}`
+      : t(toolDef.title);
     const Icon = toolDef.icon;
     const isActive = toolMode === mode;
 
@@ -328,7 +330,7 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
           <button
             type="button"
             className={[css.btn, isActive ? css.btnActive : ""].filter(Boolean).join(" ")}
-            aria-label={toolDef.label}
+            aria-label={t(toolDef.label)}
             aria-haspopup="dialog"
             aria-expanded={openPopupMode === mode}
             disabled={unsupported}
@@ -351,11 +353,11 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
       open={chartPopupOpen}
       onClose={() => { setChartPopupOpen(false); }}
       popup={(
-        <ToolbarPopupSection title="Insert Chart">
+        <ToolbarPopupSection title={t("Insert Chart")}>
           <ToolbarPopupVisualChoiceGrid
             choices={CHART_POPUP_CHOICES}
             selectedId=""
-            ariaLabel="Chart types"
+            ariaLabel={t("Chart types")}
             className={popupCss.chartChoiceGrid ?? ""}
             onSelect={(id) => {
               const kind = CHART_KINDS.find((candidate) => candidate.id === id);
@@ -368,11 +370,11 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
       )}
       popupTestId="toolbar-tool-popup-insertChart"
     >
-      <RenderedTooltip content="Chart">
+      <RenderedTooltip content={t("Chart")}>
         <button
           type="button"
           className={css.btn}
-          aria-label="Chart"
+          aria-label={t("Chart")}
           aria-haspopup="dialog"
           aria-expanded={chartPopupOpen}
           disabled={!onRunCommand}
@@ -393,8 +395,8 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
     const capability = getToolCapabilityStatus(mode);
     const unsupported = capability.status === "unsupported";
     const buttonTitle = unsupported
-      ? `${title}\n${capability.reason}`
-      : title;
+      ? `${t(title)}\n${capability.reason}`
+      : t(title);
     const nextMode = resolveToolbarToolMode(toolMode, mode);
     const isActive = toolMode === mode;
 
@@ -403,7 +405,7 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
         <button
           type="button"
           className={[css.btn, isActive ? css.btnActive : ""].filter(Boolean).join(" ")}
-          aria-label={label}
+          aria-label={t(label)}
           disabled={unsupported}
           onClick={() => {
             dispatch({ type: "SET_TOOL_MODE", mode: nextMode });
@@ -454,16 +456,16 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
       <div className={css.spacer} />
       <PresentationToolbar onOptions={onPresentationOptions} />
       {updateChip ? (
-        <RenderedTooltip content={`View update ${updateChip.version}`}>
+        <RenderedTooltip content={t("View update {version}", { version: updateChip.version })}>
           <button
             type="button"
             className={css.updateChip}
             onClick={updateChip.onClick}
             data-testid="toolbar-update-chip"
-            aria-label={`Update available: ${updateChip.version}`}
+            aria-label={t("Update available: {version}", { version: updateChip.version })}
           >
             <RiDownloadCloudLine size={15} aria-hidden="true" />
-            <span>Update available</span>
+            <span>{t("Update available")}</span>
           </button>
         </RenderedTooltip>
       ) : null}

@@ -1,3 +1,5 @@
+import type { LanguagePreference } from "../i18n/locale";
+
 export type EditorSettings = {
   wordWrap: boolean;
   fontSize: number;
@@ -14,6 +16,7 @@ export type GridSize = "fine" | "standard" | "coarse";
 export type ColorScheme = "system" | "light" | "dark";
 
 export type GeneralSettings = {
+  language: LanguagePreference;
   uiFontSizePx: number;
   colorScheme: ColorScheme;
   canvasInvert: boolean;
@@ -71,6 +74,7 @@ export const MAX_FORMATTER_MAX_LINE_LENGTH = 240;
 
 export const DEFAULT_SETTINGS: AppSettings = {
   general: {
+    language: "system",
     uiFontSizePx: 11,
     colorScheme: "system",
     canvasInvert: false

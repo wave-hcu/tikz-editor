@@ -1,3 +1,4 @@
+import { hasJapaneseText, XELATEX_JAPANESE_PREAMBLE } from "../text/japanese-tex.js";
 import type { PgfMathStatement, Span, Statement } from "../ast/types.js";
 import type { OptionListAst } from "../options/types.js";
 import { readTexBalancedDelimited, readTexControlSequence, skipTexComment, skipTexWhitespaceAndComments } from "../parser/tex-lexical.js";
@@ -23,6 +24,8 @@ export type StandaloneExportDiagnostic = {
 };
 
 export type StandaloneLatexExportArtifact = {
+  /** Engine to use when compiling this extracted picture to DVI or XDV. */
+  engine: "latex" | "xelatex";
   fileName: string;
   mimeType: "application/x-tex;charset=utf-8";
   text: string;
@@ -569,8 +572,11 @@ export function createStandaloneLatexExportArtifact(
   const classOptionsText = classOptions.length > 0 ? `[${classOptions.join(",")}]` : "";
   const requiredLibraries = analysis.requiredLibraries;
 
+  const japanese = [analysis.figureSource, ...definitionChunks].some(hasJapaneseText);
   const lines: string[] = [];
+  if (japanese) lines.push("% !TeX program = xelatex");
   lines.push(`\\documentclass${classOptionsText}{standalone}`);
+  if (japanese) lines.push(...XELATEX_JAPANESE_PREAMBLE);
   lines.push("\\usepackage{tikz}");
   if (requiredLibraries.length > 0) {
     lines.push(`\\usetikzlibrary{${requiredLibraries.join(",")}}`);
@@ -590,6 +596,7 @@ export function createStandaloneLatexExportArtifact(
   const text = `${diagnosticsComment}${lines.join("\n")}\n`;
 
   return {
+    engine: japanese ? "xelatex" : "latex",
     fileName: normalizeStandaloneLatexExportFileName(options.fileName),
     mimeType: STANDALONE_LATEX_EXPORT_MIME_TYPE,
     text,

@@ -1,3 +1,4 @@
+import { useTranslate } from "../i18n/useLocale";
 import { useEffect, useState } from "react";
 import { getActiveEditorPlatform } from "../platform/current";
 import { isRecord } from "../validation";
@@ -34,6 +35,7 @@ function openPrivacyPolicy(): void {
 }
 
 export function Acknowledgements() {
+  const t = useTranslate();
   const [data, setData] = useState<Data | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -44,13 +46,13 @@ export function Acknowledgements() {
 
   return (
     <div className={css.acknowledgements} data-testid="acknowledgements">
-      <button type="button" className={css.link} onClick={openPrivacyPolicy}>Privacy Policy</button>
-      {failed ? <p className={css.status} role="alert">The acknowledgements could not be loaded.</p>
+      <button type="button" className={css.link} onClick={openPrivacyPolicy}>{t("Privacy Policy")}</button>
+      {failed ? <p className={css.status} role="alert">{t("The acknowledgements could not be loaded.")}</p>
         : !data ? null
           : <>
-            <Group title="Fonts" entries={data.fonts} texts={data.texts} />
-            <Group title="JavaScript Packages" entries={data.npm} texts={data.texts} />
-            <Group title="Rust Crates" entries={data.crates} texts={data.texts} />
+            <Group title={t("Fonts")} entries={data.fonts} texts={data.texts} />
+            <Group title={t("JavaScript Packages")} entries={data.npm} texts={data.texts} />
+            <Group title={t("Rust Crates")} entries={data.crates} texts={data.texts} />
           </>}
     </div>
   );

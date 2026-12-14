@@ -1,3 +1,4 @@
+import { getTranslator, type Locale } from "@tikz-editor/app/i18n";
 import { isAppMenuCommandId } from "@tikz-editor/app/app-menu";
 import {
   APP_MENU_COMMAND_IDS,
@@ -16,6 +17,7 @@ export type NativeCommandState = {
 
 export type NativeMenuSyncPayload = {
   definition: AppMenuDefinition;
+  locale?: Locale;
   commandStates: Partial<Record<AppMenuCommandId, NativeCommandState>>;
   workspaceSignature?: string;
 };
@@ -99,6 +101,7 @@ export function createNativeDesktopMenuManager(options: {
   const APP_DISPLAY_NAME = "TikZ Editor";
   const { getBridge, dispatchCommand, dispatchOpenRecent, reportError } = options;
   const commandRefs = new Map<AppMenuCommandId, NativeCommandRef[]>();
+  let t = getTranslator("en");
   let currentMenu: Menu | null = null;
   let latestPayload: NativeMenuSyncPayload | null = null;
   let definitionKey: string | null = null;
@@ -177,7 +180,7 @@ export function createNativeDesktopMenuManager(options: {
 
       const item = await menuApi.CheckMenuItem.new({
         id: `view.workspace.apply.${entry.id}`,
-        text: entry.name,
+        text: entry.kind === "built-in" ? t(entry.name) : entry.name,
         checked: entry.id === activeId,
         enabled: true,
         action: () => {
@@ -218,7 +221,7 @@ export function createNativeDesktopMenuManager(options: {
         recentItems.push(await menuApi.PredefinedMenuItem.new({ item: "Separator" }));
         recentItems.push(await menuApi.MenuItem.new({
           id: APP_MENU_COMMAND_IDS.CLEAR_RECENT_FILES,
-          text: "Clear Open Recent",
+          text: t("Clear Open Recent"),
           action: () => {
             void getBridge().clearRecentFiles().then(refreshRecents);
           }
@@ -226,21 +229,21 @@ export function createNativeDesktopMenuManager(options: {
       } else {
         recentItems.push(await menuApi.MenuItem.new({
           id: "file.open-recent.empty",
-          text: "No Recent Files",
+          text: t("No Recent Files"),
           enabled: false
         }));
       }
 
       return await menuApi.Submenu.new({
         id: "file.open-recent",
-        text: item.label,
+        text: t(item.label),
         items: recentItems
       });
     }
 
     if (item.kind === "submenu") {
       const builtItems = await buildMenuItems(item.items, commandStates, recentFiles, origin);
-      return builtItems.length > 0 ? await menuApi.Submenu.new({ text: item.label, items: builtItems }) : null;
+      return builtItems.length > 0 ? await menuApi.Submenu.new({ text: t(item.label), items: builtItems }) : null;
     }
 
     if (item.kind === "workspace-list") {
@@ -258,13 +261,13 @@ export function createNativeDesktopMenuManager(options: {
     const accelerator = hasModifierAccelerator(item.accelerator) ? item.accelerator : undefined;
     const predefinedClipboardItem = nativeClipboardPredefinedItemFor(item.commandId);
     if (predefinedClipboardItem) {
-      return await menuApi.PredefinedMenuItem.new({ item: predefinedClipboardItem });
+      return await menuApi.PredefinedMenuItem.new({ item: predefinedClipboardItem, text: t(item.label) });
     }
 
     if (state.checked != null) {
       const checkItem = await menuApi.CheckMenuItem.new({
         id: item.commandId,
-        text: item.label,
+        text: t(item.label),
         checked: state.checked,
         enabled: state.enabled,
         ...(accelerator === undefined ? {} : { accelerator }),
@@ -278,7 +281,7 @@ export function createNativeDesktopMenuManager(options: {
 
     const commandItem = await menuApi.MenuItem.new({
       id: item.commandId,
-      text: item.label,
+      text: t(item.label),
       enabled: state.enabled,
       ...(accelerator === undefined ? {} : { accelerator }),
       action: (id) => {
@@ -295,7 +298,7 @@ export function createNativeDesktopMenuManager(options: {
     const menuApi = await import("@tauri-apps/api/menu");
     const aboutItem = await menuApi.MenuItem.new({
       id: "app.about",
-      text: `About ${APP_DISPLAY_NAME}`,
+      text: t("About TikZ Editor"),
       action: () => {
         void getBridge().showAboutPanel().catch((error: unknown) => {
           reportError("Failed to show native About dialog.", error);
@@ -307,7 +310,7 @@ export function createNativeDesktopMenuManager(options: {
     const quitState = commandStates[APP_MENU_COMMAND_IDS.QUIT_APP] ?? { enabled: false };
     const quitItem = await menuApi.MenuItem.new({
       id: APP_MENU_COMMAND_IDS.QUIT_APP,
-      text: `Quit ${APP_DISPLAY_NAME}`,
+      text: t("Quit TikZ Editor"),
       enabled: quitState.enabled,
       accelerator: "CmdOrCtrl+Q",
       action: () => {
@@ -319,7 +322,7 @@ export function createNativeDesktopMenuManager(options: {
     const settingsState = commandStates[APP_MENU_COMMAND_IDS.OPEN_SETTINGS] ?? { enabled: false };
     const settingsItem = await menuApi.MenuItem.new({
       id: "app.open-settings",
-      text: "Settings...",
+      text: t("Settings..."),
       enabled: settingsState.enabled,
       accelerator: "CmdOrCtrl+,",
       action: () => {
@@ -331,7 +334,7 @@ export function createNativeDesktopMenuManager(options: {
     const updateState = commandStates[APP_MENU_COMMAND_IDS.CHECK_FOR_UPDATES] ?? { enabled: false };
     const updateItem = await menuApi.MenuItem.new({
       id: "app.check-for-updates",
-      text: "Check for Updates...",
+      text: t("Check for Updates..."),
       enabled: updateState.enabled,
       action: () => {
         dispatchCommand(APP_MENU_COMMAND_IDS.CHECK_FOR_UPDATES, "platform");
@@ -348,13 +351,13 @@ export function createNativeDesktopMenuManager(options: {
 
   async function buildMacWindowSubmenu(): Promise<Submenu> {
     const menuApi = await import("@tauri-apps/api/menu");
-    const minimizeItem = await menuApi.PredefinedMenuItem.new({ item: "Minimize" });
-    const zoomItem = await menuApi.PredefinedMenuItem.new({ item: "Maximize", text: "Zoom" });
+    const minimizeItem = await menuApi.PredefinedMenuItem.new({ item: "Minimize", text: t("Minimize") });
+    const zoomItem = await menuApi.PredefinedMenuItem.new({ item: "Maximize", text: t("Zoom") });
     const separator = await menuApi.PredefinedMenuItem.new({ item: "Separator" });
-    const bringAllToFrontItem = await menuApi.PredefinedMenuItem.new({ item: "BringAllToFront" });
+    const bringAllToFrontItem = await menuApi.PredefinedMenuItem.new({ item: "BringAllToFront", text: t("Bring All to Front") });
     return await menuApi.Submenu.new({
       id: "window",
-      text: "Window",
+      text: t("Window"),
       items: [minimizeItem, zoomItem, separator, bringAllToFrontItem]
     });
   }
@@ -366,6 +369,7 @@ export function createNativeDesktopMenuManager(options: {
       return [] as string[];
     });
 
+    t = getTranslator(payload.locale ?? "en");
     commandRefs.clear();
     const topLevelItems: Submenu[] = [];
     let windowSubmenu: Submenu | null = null;
@@ -389,7 +393,7 @@ export function createNativeDesktopMenuManager(options: {
 
       const submenu = await menuApi.Submenu.new({
         id: `section.${section.id}`,
-        text: section.label,
+        text: t(section.label),
         items: sectionItems
       });
       if (isMacPlatform() && section.id === "help") {
@@ -409,7 +413,7 @@ export function createNativeDesktopMenuManager(options: {
 
   async function performSync(): Promise<void> {
     if (!latestPayload) return;
-    const nextDefinitionKey = JSON.stringify(latestPayload.definition);
+    const nextDefinitionKey = JSON.stringify([latestPayload.locale, latestPayload.definition]);
     const nextWorkspaceKey = latestPayload.workspaceSignature ?? "";
     if (!currentMenu || recentsDirty || definitionKey !== nextDefinitionKey || workspaceKey !== nextWorkspaceKey) {
       await rebuildMenu(latestPayload);

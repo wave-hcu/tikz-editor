@@ -617,7 +617,7 @@ export function createDesktopPlatformAdapter(env: DesktopPlatformEnvironment = {
       }
     },
     latex: {
-      checkAvailable: async () => await getBridge().checkLatexAvailable(),
+      checkAvailable: async (engine) => await getBridge().checkLatexAvailable(engine),
       compileTikzToSvg: async (latexDocument, options) => await getBridge().compileTikz(latexDocument, options),
       readLastCompileLog: async () => await getBridge().readLastCompileLog(),
       compileToPdf: async (latexDocument, options) => {

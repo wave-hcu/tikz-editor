@@ -1,38 +1,47 @@
+import { hasJapaneseText, XELATEX_JAPANESE_PREAMBLE } from "../text/japanese-tex.js";
 import { scanBeamerDocument } from "./scan.js";
 import { createBeamerSyntaxContext } from "./syntax.js";
 
 export type BeamerTexEngine = "pdflatex" | "xelatex" | "lualatex";
 
-const UNICODE_PACKAGES = new Set(["fontspec", "unicode-math", "polyglossia", "xeCJK", "xltxtra", "mathspec"]);
+const UNICODE_PACKAGES = new Set(["fontspec", "unicode-math", "polyglossia", "xeCJK", "xltxtra", "mathspec", "zxjatype"]);
 const LUA_PACKAGES = new Set(["luacode", "luatexja", "luatexja-fontspec", "lua-ul", "luamplib", "lua-visual-debug", "emoji"]);
 
 /**
  * The engine a deck asks for: the `% !TEX program = …` line editors such as
  * TeXShop, TeXstudio and LaTeX Workshop read; else LuaLaTeX for Lua
- * packages, XeLaTeX for system fonts (fontspec and its kin), pdfLaTeX
+ * packages, XeLaTeX for system fonts or Japanese text, pdfLaTeX
  * otherwise.
  */
-export function beamerTexEngine(source: string): BeamerTexEngine {
-  const document = scanBeamerDocument(source);
+function compileSettings(source: string, document = scanBeamerDocument(source)): { engine: BeamerTexEngine; japanesePreamble: string } {
   const preamble = document.preamble.span;
   const magic = /^[ \t]*%[ \t]*!\s*TeX\s+(?:TS-)?program\s*=\s*([\w-]+)/imu.exec(source.slice(0, preamble.to))?.[1]?.toLowerCase();
-  if (magic?.includes("lua")) return "lualatex";
-  if (magic?.includes("xe")) return "xelatex";
-  if (magic) return "pdflatex";
   const context = createBeamerSyntaxContext(source);
   let unicode = false;
+  let lua = false;
+  let cjkConfigured = false;
   for (const control of context.syntax.controlsIn(preamble)) {
-    if (control.name === "directlua") return "lualatex";
+    if (control.name === "directlua") lua = true;
     if (control.name !== "usepackage" && control.name !== "RequirePackage") continue;
     const optional = context.syntax.argumentAfter(control.span.to, "optional", preamble.to);
     const names = context.syntax.argumentAfter(optional?.span.to ?? control.span.to, "required", preamble.to);
     if (names?.complete !== true) continue;
     for (const name of source.slice(names.contentSpan.from, names.contentSpan.to).split(",").map(part => part.trim())) {
-      if (LUA_PACKAGES.has(name)) return "lualatex";
+      if (LUA_PACKAGES.has(name)) lua = true;
+      if (["CJK", "CJKutf8", "xeCJK", "luatexja", "luatexja-fontspec", "ctex", "zxjatype"].includes(name)) cjkConfigured = true;
       if (UNICODE_PACKAGES.has(name)) unicode = true;
     }
   }
-  return unicode ? "xelatex" : "pdflatex";
+  const japanese = !cjkConfigured && hasJapaneseText(source);
+  let engine: BeamerTexEngine = lua ? "lualatex" : unicode || japanese ? "xelatex" : "pdflatex";
+  if (magic) engine = magic.includes("lua") ? "lualatex" : magic.includes("xe") ? "xelatex" : "pdflatex";
+  const japanesePreamble = japanese && engine === "xelatex" ? XELATEX_JAPANESE_PREAMBLE.join("\n")
+    : japanese && engine === "lualatex" ? "\\usepackage{luatexja}" : "";
+  return { engine, japanesePreamble };
+}
+
+export function beamerTexEngine(source: string): BeamerTexEngine {
+  return compileSettings(source).engine;
 }
 
 /**
@@ -72,9 +81,9 @@ const PAGE_MARKS = String.raw`
  */
 export function createBeamerCompileDocument(source: string): { text: string; engine: BeamerTexEngine } {
   const document = scanBeamerDocument(source);
-  const engine = beamerTexEngine(source);
+  const { engine, japanesePreamble } = compileSettings(source, document);
   if (!document.documentSpan) return { text: source, engine };
-  const insertions: Array<{ at: number; text: string }> = [{ at: document.documentSpan.from, text: PAGE_MARKS }];
+  const insertions: Array<{ at: number; text: string }> = [{ at: document.documentSpan.from, text: japanesePreamble ? `\n${japanesePreamble}\n${PAGE_MARKS}` : PAGE_MARKS }];
   document.frames.forEach((frame, index) => {
     if (!frame.endSpan) return;
     const end = frame.endSpan.from;

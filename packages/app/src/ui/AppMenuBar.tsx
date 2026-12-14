@@ -1,3 +1,4 @@
+import { useTranslate } from "../i18n/useLocale";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { AppMenuDefinition, AppMenuItem } from "../app-menu";
 import type { PlatformMenu } from "../platform/types";
@@ -23,6 +24,7 @@ type Entry =
       enabled: boolean;
       shortcut?: string;
       testId?: string;
+      verbatim?: boolean;
       run: () => unknown;
     }
   | { kind: "submenu"; label: string; key: string; entries: Entry[] };
@@ -51,6 +53,7 @@ function toEntries(items: readonly AppMenuItem[], path: string, context: EntryCo
               ...recent.files.map((file, fileIndex): Entry => ({
                 kind: "action",
                 label: basename(file),
+                verbatim: true,
                 enabled: true,
                 testId: `menu-recent-${fileIndex}`,
                 run: () => { recent.api.open(file); }
@@ -63,18 +66,19 @@ function toEntries(items: readonly AppMenuItem[], path: string, context: EntryCo
       }
       case "workspace-list": {
         const activeWorkspaceId = findActiveWorkspaceId();
-        const workspace = (id: string, name: string): Entry => ({
+        const workspace = (id: string, name: string, verbatim: boolean): Entry => ({
           kind: "action",
           label: name,
+          verbatim,
           checked: id === activeWorkspaceId,
           enabled: true,
           testId: `menu-workspace-${id}`,
           run: () => { applyWorkspace(id); }
         });
         return [
-          ...BUILT_IN_WORKSPACES.map((builtIn) => workspace(builtIn.id, builtIn.name)),
+          ...BUILT_IN_WORKSPACES.map((builtIn) => workspace(builtIn.id, builtIn.name, false)),
           ...(context.userWorkspaces.length > 0 ? [{ kind: "separator" } as const] : []),
-          ...context.userWorkspaces.map((user) => workspace(user.id, user.name))
+          ...context.userWorkspaces.map((user) => workspace(user.id, user.name, true))
         ];
       }
       case "submenu":
@@ -95,8 +99,14 @@ function toEntries(items: readonly AppMenuItem[], path: string, context: EntryCo
   });
 }
 
-function Label({ text, accessIndex }: { text: string; accessIndex: number | null | undefined }) {
-  if (accessIndex == null) return <>{text}</>;
+function Label({ text, accessIndex, verbatim }: { text: string; verbatim?: boolean | undefined; accessIndex: number | null | undefined }) {
+  const t = useTranslate();
+  const label = verbatim ? text : t(text);
+  if (accessIndex == null) return <>{label}</>;
+  if (label !== text) {
+    const key = text.charAt(accessIndex).toUpperCase();
+    return <>{label}<span className={css.translatedKey} aria-hidden="true"> (<u>{key}</u>)</span></>;
+  }
   return (
     <>
       {text.slice(0, accessIndex)}
@@ -177,7 +187,7 @@ function MenuPopup({
             }}
           >
             {hasCheckItems ? <span className={css.check}>{entry.checked ? "✓" : ""}</span> : null}
-            <span className={css.label}><Label text={entry.label} accessIndex={accessKeys[index]} /></span>
+            <span className={css.label}><Label text={entry.label} accessIndex={accessKeys[index]} verbatim={entry.verbatim} /></span>
             <span className={css.shortcut}>{entry.shortcut}</span>
           </button>
         );

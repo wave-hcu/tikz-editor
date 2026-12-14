@@ -1595,25 +1595,77 @@ async fn desktop_install_codex(method: String, app: AppHandle) -> Result<String,
     }
 }
 
+#[derive(Clone, Copy, Default, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum PictureTexEngine {
+    #[default]
+    Latex,
+    Xelatex,
+}
+
+impl PictureTexEngine {
+    fn command(self) -> &'static str {
+        match self {
+            Self::Latex => "latex",
+            Self::Xelatex => "xelatex",
+        }
+    }
+
+    fn output_file(self) -> &'static str {
+        match self {
+            Self::Latex => "input.dvi",
+            Self::Xelatex => "input.xdv",
+        }
+    }
+
+    fn tex_args(self) -> Vec<String> {
+        let mut args = vec!["-interaction=batchmode".into(), "-file-line-error".into(), "-halt-on-error".into()];
+        if matches!(self, Self::Xelatex) {
+            args.push("-no-pdf".into());
+        }
+        args
+    }
+
+    fn tex_timeout(self) -> u64 {
+        match self {
+            Self::Latex => LATEX_COMMAND_TIMEOUT_SECS,
+            // Initial font discovery can take longer than a normal compile.
+            Self::Xelatex => 120,
+        }
+    }
+
+    fn svg_args(self) -> Vec<String> {
+        let fonts = match self {
+            Self::Latex => "--font-format=woff2",
+            Self::Xelatex => "--no-fonts",
+        };
+        vec!["--page=1".into(), "--bbox=min".into(), "--exact".into(), fonts.into(), "-o".into()]
+    }
+}
+
 #[tauri::command]
-fn desktop_check_latex_available(app: AppHandle) -> LatexAvailabilityStatus {
-    let latex_path = find_executable("latex", Some(&app));
+fn desktop_check_latex_available(app: AppHandle, engine: Option<PictureTexEngine>) -> LatexAvailabilityStatus {
+    let engine = engine.unwrap_or_default();
+    let latex_path = find_executable(engine.command(), Some(&app));
     let dvisvgm_path = find_executable("dvisvgm", Some(&app));
     let available = latex_path.is_some() && dvisvgm_path.is_some();
     let latex_cmd = latex_path
         .as_ref()
         .map(|p| p.to_string_lossy().to_string())
-        .unwrap_or_else(|| "latex".to_string());
+        .unwrap_or_else(|| engine.command().to_string());
     let dvisvgm_cmd = dvisvgm_path
         .as_ref()
         .map(|p| p.to_string_lossy().to_string())
         .unwrap_or_else(|| "dvisvgm".to_string());
     let working_dir = latex_compile_working_dir();
+    let tex_args = engine.tex_args().join(" ");
+    let svg_args = engine.svg_args().join(" ");
+    let output = engine.output_file();
     let details = format!(
-        "latex: {latex_cmd}\ndvisvgm: {dvisvgm_cmd}\nworking_dir: {}\nPATH={}\ncompile_timeout_secs={}\n\nCommands used by the app:\ncd \"{}\"\n\"{latex_cmd}\" -interaction=batchmode -file-line-error -halt-on-error input.tex\n\"{dvisvgm_cmd}\" --page=1 --bbox=min --exact --font-format=woff2 -o output.svg input.dvi",
+        "TeX: {latex_cmd}\ndvisvgm: {dvisvgm_cmd}\nworking_dir: {}\nPATH={}\ncompile_timeout_secs={}\n\nCommands used by the app:\ncd \"{}\"\n\"{latex_cmd}\" {tex_args} input.tex\n\"{dvisvgm_cmd}\" {svg_args} output.svg {output}",
         working_dir.to_string_lossy(),
         env::var("PATH").unwrap_or_else(|_| "<unavailable>".to_string()),
-        LATEX_COMMAND_TIMEOUT_SECS,
+        engine.tex_timeout(),
         working_dir.to_string_lossy(),
     );
     LatexAvailabilityStatus { available, details }
@@ -2021,9 +2073,11 @@ async fn run_shell_command(
 #[tauri::command]
 async fn desktop_compile_tikz(
     latex_document: String,
+    engine: Option<PictureTexEngine>,
     source_directory: Option<String>,
     app: AppHandle,
 ) -> Result<String, String> {
+    let engine = engine.unwrap_or_default();
     let working_dir = create_latex_compile_working_dir()?;
     let compile_cwd = resolve_latex_compile_cwd(source_directory.as_deref())
         .unwrap_or_else(|| working_dir.clone());
@@ -2041,18 +2095,14 @@ async fn desktop_compile_tikz(
     // the same way they do for the linked .tex file.
     let output_directory_arg = format!("-output-directory={}", working_dir.to_string_lossy());
     let tex_path_arg = tex_path.to_string_lossy().to_string();
+    let mut tex_args = engine.tex_args();
+    tex_args.extend([output_directory_arg, tex_path_arg]);
     let latex_result = run_shell_command(
         &app,
-        "latex",
-        &[
-            "-interaction=batchmode".to_string(),
-            "-file-line-error".to_string(),
-            "-halt-on-error".to_string(),
-            output_directory_arg,
-            tex_path_arg,
-        ],
+        engine.command(),
+        &tex_args,
         &compile_cwd,
-        LATEX_COMMAND_TIMEOUT_SECS,
+        engine.tex_timeout(),
         &[],
     )
     .await?;
@@ -2060,7 +2110,7 @@ async fn desktop_compile_tikz(
     if latex_result.status_code != Some(0) {
         let latex_log_path = working_dir.join("input.log");
         let message = format_command_failure(
-            "latex",
+            engine.command(),
             latex_result.status_code,
             &latex_result.stdout,
             &latex_result.stderr,
@@ -2072,12 +2122,13 @@ async fn desktop_compile_tikz(
         return Err(message);
     }
 
-    let dvi_path = working_dir.join("input.dvi");
+    let dvi_path = working_dir.join(engine.output_file());
     if !dvi_path.exists() {
         let latex_log_path = working_dir.join("input.log");
         let log = read_text_if_exists(&latex_log_path);
         let mut message = format!(
-            "latex succeeded but DVI was not produced.\nworking_dir: {}",
+            "{} succeeded but {} was not produced.\nworking_dir: {}",
+            engine.command(), engine.output_file(),
             working_dir.to_string_lossy()
         );
         if !log.trim().is_empty() {
@@ -2093,18 +2144,12 @@ async fn desktop_compile_tikz(
     let svg_path = working_dir.join("output.svg");
     let svg_path_arg = svg_path.to_string_lossy().to_string();
     let dvi_path_arg = dvi_path.to_string_lossy().to_string();
+    let mut svg_args = engine.svg_args();
+    svg_args.extend([svg_path_arg, dvi_path_arg]);
     let dvisvgm_result = run_shell_command(
         &app,
         "dvisvgm",
-        &[
-            "--page=1".to_string(),
-            "--bbox=min".to_string(),
-            "--exact".to_string(),
-            "--font-format=woff2".to_string(),
-            "-o".to_string(),
-            svg_path_arg,
-            dvi_path_arg,
-        ],
+        &svg_args,
         &compile_cwd,
         LATEX_COMMAND_TIMEOUT_SECS,
         &[],

@@ -60,6 +60,7 @@ export function loadSettings(): AppSettings {
     const colorPicker = readSection(parsedCandidate.colorPicker);
     return {
       general: {
+        language: readOption(general.language, ["system", "en", "ja"], defaults.general.language),
         uiFontSizePx: readNumber(general.uiFontSizePx, defaults.general.uiFontSizePx,
           UI_FONT_SIZE_MIN_PX, UI_FONT_SIZE_MAX_PX, true),
         colorScheme: readOption(general.colorScheme, ["system", "light", "dark"], DEFAULT_SETTINGS.general.colorScheme),

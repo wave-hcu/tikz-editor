@@ -1,3 +1,4 @@
+import type { Locale } from "../i18n/locale.js";
 import type { LinkedTextReadResult, LinkedTextWriteResult } from "../linked-file-sync.js";
 import type { DocumentFileRef, FileRevision } from "../store/types.js";
 import type { AppMenuCommandId, AppMenuDefinition, AppMenuItem } from "../app-menu/index.js";
@@ -120,6 +121,7 @@ export type PlatformMenu = {
   dispatchCommand?: (commandId: AppMenuCommandId, origin?: MenuCommandOrigin) => void;
   syncNativeMenu?: (payload: {
     definition: AppMenuDefinition;
+    locale?: Locale;
     commandStates: Partial<Record<AppMenuCommandId, { enabled: boolean; checked?: boolean }>>;
     workspaceSignature?: string;
   }) => Promise<void> | void;
@@ -425,9 +427,11 @@ export type PlatformTexFontFiles = {
   maxNamesPerRead: number;
 };
 
+export type PictureTexEngine = "latex" | "xelatex";
+
 export type PlatformLatex = {
-  checkAvailable: () => Promise<{ available: boolean; details: string }>;
-  compileTikzToSvg: (latexDocument: string, options?: { sourceDirectory?: string | null }) => Promise<string>;
+  checkAvailable: (engine?: PictureTexEngine) => Promise<{ available: boolean; details: string }>;
+  compileTikzToSvg: (latexDocument: string, options?: { sourceDirectory?: string | null; engine?: PictureTexEngine }) => Promise<string>;
   readLastCompileLog?: () => Promise<string>;
   /**
    * Compiles a whole document to PDF, keeping its auxiliary files per

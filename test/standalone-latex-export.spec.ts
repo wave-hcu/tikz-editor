@@ -23,6 +23,20 @@ describe("standalone latex export helpers", () => {
     expect(normalizeStandaloneLatexExportFileName("diagram.TEX")).toBe("diagram.TEX");
   });
 
+  it("selects XeLaTeX for Japanese in the exported figure and its definitions", () => {
+    const source = String.raw`\newcommand{\captiontext}{測定結果}
+\begin{tikzpicture}\node{\captiontext};\end{tikzpicture}
+\begin{tikzpicture}\node{English}; % 日本語のコメント
+\end{tikzpicture}`;
+    const japanese = createStandaloneLatexExportArtifact({ source, activeFigureId: "figure:0" });
+    expect(japanese.engine).toBe("xelatex");
+    expect(japanese.text).toContain("% !TeX program = xelatex");
+    expect(japanese.text).toContain("\\usepackage{xeCJK}");
+    const english = createStandaloneLatexExportArtifact({ source, activeFigureId: "figure:1" });
+    expect(english.engine).toBe("latex");
+    expect(english.text).not.toContain("xeCJK");
+  });
+
   it("exports a standalone document and infers required libraries", () => {
     const source = String.raw`\begin{tikzpicture}
   \draw[->] (0,0) -- (1,0);

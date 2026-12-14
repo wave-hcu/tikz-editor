@@ -83,6 +83,7 @@ export async function openPdfDocument(bytes: Uint8Array): Promise<PdfDocument> {
     // pdf.js hands its data to the worker, so it gets a copy.
     const loadingTask = pdfjs.getDocument({
       data: new Uint8Array(bytes),
+      cMapUrl: import.meta.env.BASE_URL + "pdfjs-cmaps/",
       isOffscreenCanvasSupported: false,
       useWorkerFetch: false,
       ownerDocument,
@@ -115,6 +116,7 @@ async function rasterizePdfWithWorkerMode(
   await configurePdfJsWorker(pdfjs);
   const loadingTask = pdfjs.getDocument({
     data: new Uint8Array(request.bytes),
+    cMapUrl: import.meta.env.BASE_URL + "pdfjs-cmaps/",
     isOffscreenCanvasSupported: false,
     useWorkerFetch: false,
     stopAtErrors: true,

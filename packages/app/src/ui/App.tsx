@@ -42,6 +42,8 @@ import { createSingleFlightScheduler } from "./compute-scheduler";
 import { yieldToBrowser } from "../yield-to-browser";
 import { computeTrigger, isInteractiveEdit } from "./compute-trigger";
 import { buildRepeatPreviewScene } from "./repeat-preview";
+import { LocaleContext, useEditorLocale } from "../i18n/useLocale";
+import type { Locale } from "../i18n/locale";
 import { useSettingsStore } from "../settings/useSettingsStore";
 import { getActiveEditorPlatform } from "../platform/current";
 import css from "./App.module.css";
@@ -271,15 +273,17 @@ function linkedFilePathKey(fileRef: DocumentFileRef | null | undefined): string 
 }
 
 export function App() {
+  const locale = useEditorLocale();
   const query = new URLSearchParams(window.location.search);
   const role = query.get("presentation"), sessionId = query.get("session");
   const identifier = query.get("identify-display");
   if (identifier && /^[1-9]\d{0,2}$/u.test(identifier)) return <PresentationDisplayIdentifier number={identifier} name={query.get("display-name") ?? "Display"} />;
   if ((role === "audience" || role === "presenter") && sessionId) return <PresentationWindow role={role} sessionId={sessionId} />;
-  return <EditorApp />;
+  return <LocaleContext.Provider value={locale}><EditorApp locale={locale} /></LocaleContext.Provider>;
 }
 
-function EditorApp() {
+function EditorApp({ locale }: { locale: Locale }) {
+  useEffect(() => { document.documentElement.lang = locale; }, [locale]);
   const presentation = useSyncExternalStore(presentationService.subscribe, presentationService.getState);
   const [showPresentationOptions, setShowPresentationOptions] = useState(false);
   const handlePresentationOptions = useCallback(() => { setShowPresentationOptions(true); }, []);
@@ -1738,10 +1742,11 @@ function EditorApp() {
     }
     void sync({
       definition: menuDefinition,
+      locale,
       commandStates: nativeMenuCommandStatesRef.current,
       workspaceSignature
     });
-  }, [menuDefinition, nativeMenuCommandState.signature, platform.menu, workspaceSignature]);
+  }, [locale, menuDefinition, nativeMenuCommandState.signature, platform.menu, workspaceSignature]);
 
   // ── Keyboard shortcuts ───────────────────────────────────────────────────────
   useEffect(() => {
@@ -2281,6 +2286,7 @@ function EditorApp() {
             overlayStep={compiledPictureSource.overlayStep}
             onClose={() => { setCompiledPictureSource(null); }}
             {...(platform.latex === undefined ? {} : { latex: platform.latex })}
+            exportFile={platform.files?.exportFile}
             showOpenInNewTab={!platform.id.startsWith("desktop")}
             showLogToggle={platform.id.startsWith("desktop")}
           />

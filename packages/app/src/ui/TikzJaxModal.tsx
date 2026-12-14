@@ -1,14 +1,22 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslate } from "../i18n/useLocale";
 import { Modal } from "./Modal";
-import type { PlatformLatex } from "../platform/types";
+import type { PlatformFileApi, PlatformLatex } from "../platform/types";
 import type { DocumentFileRef } from "../store/types";
 import { createStandaloneLatexExportArtifact } from "@tikz-editor/core/export/index";
 import css from "./TikzJaxModal.module.css";
 
 const TIKZJAX_FONTS_CSS = "https://cdn.jsdelivr.net/npm/@drgrice1/tikzjax@1.0.0-beta24/dist/fonts.css";
 const TIKZJAX_JS = "https://cdn.jsdelivr.net/npm/@drgrice1/tikzjax@1.0.0-beta24/dist/tikzjax.js";
-const NATIVE_COMPILE_TIMEOUT_MS = 22000;
+const NATIVE_COMPILE_TIMEOUT_MS = 45000;
+// XeTeX may initialize the system font cache on its first run.
+const JAPANESE_COMPILE_TIMEOUT_MS = 150000;
 
+
+const CompiledSlideModal = lazy(async () => {
+  const mod = await import("./CompiledSlideModal");
+  return { default: mod.CompiledSlideModal };
+});
 
 type LibState = "idle" | "loading" | "loaded" | "error";
 
@@ -56,6 +64,8 @@ function latexSourceDirectoryFromFileRef(fileRef: DocumentFileRef | null | undef
 }
 
 type Phase =
+  | "picture-pdf"
+  | "japanese-source"
   | "checking-native"
   | "compiling-native"
   | "native-error"
@@ -71,6 +81,7 @@ type TikzJaxModalProps = {
   overlayStep?: number;
   onClose: () => void;
   latex?: PlatformLatex;
+  exportFile?: PlatformFileApi["exportFile"];
   showOpenInNewTab?: boolean;
   showLogToggle?: boolean;
 };
@@ -82,10 +93,18 @@ export function TikzJaxModal({
   overlayStep = 1,
   onClose,
   latex,
+  exportFile,
   showOpenInNewTab = true,
   showLogToggle = false
 }: TikzJaxModalProps) {
-  const [phase, setPhase] = useState<Phase>(latex ? "checking-native" : "loading-lib");
+  const t = useTranslate();
+  const artifact = useMemo(() => createStandaloneLatexExportArtifact({
+    source, activeFigureId: activeRootId, overlayStep,
+    documentClassOptions: ["border=2pt"]
+  }), [source, activeRootId, overlayStep]);
+  const japanese = artifact.engine === "xelatex";
+  const fallbackPhase = japanese ? "japanese-source" : "loading-lib";
+  const [phase, setPhase] = useState<Phase>(latex ? "checking-native" : fallbackPhase);
   const [nativeError, setNativeError] = useState<string | null>(null);
   const [nativeLog, setNativeLog] = useState<string>("");
   const [showLogView, setShowLogView] = useState(false);
@@ -109,7 +128,7 @@ export function TikzJaxModal({
   // Try native LaTeX compilation if available
   useEffect(() => {
     if (!latex) {
-      setPhase("loading-lib");
+      setPhase(fallbackPhase);
       return;
     }
     let cancelled = false;
@@ -118,10 +137,14 @@ export function TikzJaxModal({
     setShowLogView(false);
     setNativeError(null);
     setNativeLog("Probing native LaTeX toolchain...");
-    latex.checkAvailable().then((status) => {
+    latex.checkAvailable(artifact.engine).then((status) => {
       if (cancelled) return;
       const details = `Native LaTeX probe:\n${status.details}`;
       if (!status.available) {
+        if (japanese && latex.compileToPdf) {
+          setPhase("picture-pdf");
+          return;
+        }
         setNativeError("Native LaTeX is not available in this app environment.");
         setNativeLog(details);
         setPhase("native-error");
@@ -130,12 +153,6 @@ export function TikzJaxModal({
       const prefix = `${details}\n\nStarting compilation...`;
       setNativeLog(prefix);
       setPhase("compiling-native");
-      const latexDocument = createStandaloneLatexExportArtifact({
-        source,
-        activeFigureId: activeRootId,
-        overlayStep,
-        documentClassOptions: ["dvisvgm", "border=2pt"]
-      }).text;
       const readLastCompileLog = latex.readLastCompileLog;
       if (typeof readLastCompileLog === "function") {
         pollId = window.setInterval(() => {
@@ -152,14 +169,18 @@ export function TikzJaxModal({
           });
         }, 120);
       }
-      const compilePromise = latex.compileTikzToSvg(latexDocument, {
-        sourceDirectory: latexSourceDirectoryFromFileRef(documentFileRef)
+      // Use the SVG driver for this invocation; the same standalone source also produces a PDF.
+      const svgDocument = "\\PassOptionsToClass{dvisvgm}{standalone}\n" + artifact.text;
+      const compilePromise = latex.compileTikzToSvg(svgDocument, {
+        sourceDirectory: latexSourceDirectoryFromFileRef(documentFileRef), engine: artifact.engine
       });
+      const timeoutMs = japanese ? JAPANESE_COMPILE_TIMEOUT_MS : NATIVE_COMPILE_TIMEOUT_MS;
       const timeoutPromise = new Promise<string>((_resolve, reject) => {
         const timeoutId = window.setTimeout(() => {
-          reject(new Error(`Native compile did not return within ${NATIVE_COMPILE_TIMEOUT_MS}ms.`));
-        }, NATIVE_COMPILE_TIMEOUT_MS);
-        void compilePromise.finally(() => { window.clearTimeout(timeoutId); });
+          reject(new Error(`Native compile did not return within ${timeoutMs}ms.`));
+        }, timeoutMs);
+        const clearTimer = () => { window.clearTimeout(timeoutId); };
+        void compilePromise.then(clearTimer, clearTimer);
       });
       return Promise.race([compilePromise, timeoutPromise]).then((svg) => {
         if (cancelled) return;
@@ -186,7 +207,7 @@ export function TikzJaxModal({
         window.clearInterval(pollId);
       }
     };
-  }, [activeRootId, documentFileRef, latex, overlayStep, source]);
+  }, [artifact, documentFileRef, fallbackPhase, japanese, latex]);
 
   // TikZJax fallback path
   useEffect(() => {
@@ -235,7 +256,7 @@ export function TikzJaxModal({
   useEffect(() => {
     const output = outputRef.current;
     if (!output) return;
-    if (phase === "done" || phase === "rendering" || phase === "loading-lib") return;
+    if (phase === "done" || phase === "rendering" || phase === "loading-lib" || phase === "japanese-source") return;
     const pre = document.createElement("pre");
     pre.className = css.outputLog ?? "";
     pre.textContent = nativeLog.length > 0 ? nativeLog : nativeError !== null && nativeError.length > 0 ? nativeError : "No diagnostic output.";
@@ -272,6 +293,19 @@ export function TikzJaxModal({
     phase === "rendering" ? "Compiling…" :
     null;
 
+  const downloadTex = () => {
+    if (exportFile) {
+      void exportFile([artifact.text], { fileName: artifact.fileName, mimeType: artifact.mimeType });
+      return;
+    }
+    const url = URL.createObjectURL(new Blob([artifact.text], { type: artifact.mimeType }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = artifact.fileName;
+    link.click();
+    window.setTimeout(() => { URL.revokeObjectURL(url); }, 0);
+  };
+
   const downloadSvg = () => {
     const svg = outputRef.current?.querySelector("svg");
     if (!svg) return;
@@ -297,6 +331,12 @@ export function TikzJaxModal({
     window.open(url, "_blank");
   };
 
+  if (phase === "picture-pdf" && latex) {
+    return <CompiledSlideModal picture source={artifact.text} frameIndex={null} step={1}
+      documentFileRef={documentFileRef} buildKey={JSON.stringify(["picture-preview", documentFileRef, activeRootId])}
+      latex={latex} exportFile={exportFile} onClose={onClose} />;
+  }
+
   return (
     <Modal
       variant="panel"
@@ -310,47 +350,55 @@ export function TikzJaxModal({
       className={css.dialog ?? ""}
     >
       <Modal.Header
-        title="Compiled Picture"
+        title={t("Compiled Picture")}
         titleId="tikzjax-title"
         draggable
         showCloseButton
         onClose={onClose}
-        closeAriaLabel="Close compiled picture"
+        closeAriaLabel={t("Close compiled picture")}
       />
 
       {statusText ? (
-        <div className={css.statusBar} data-select="text">{statusText}</div>
+        <div className={css.statusBar} data-select="text">{t(statusText)}</div>
       ) : null}
 
-      {phase === "native-error" ? (
+      {phase === "native-error" && !japanese ? (
         <div className={css.fallbackRow}>
           <Modal.SecondaryButton onClick={() => { setPhase("loading-lib"); }}>
-            Continue with TikZJax Fallback
+            {t("Continue with TikZJax Fallback")}
           </Modal.SecondaryButton>
         </div>
       ) : null}
 
       <Modal.Body padding="none">
-        <div className={css.output} ref={outputRef} />
+        {phase === "japanese-source" ? (
+          <p className={css.fallbackRow}>{t("For Japanese text, open this picture in the desktop app or download the source and compile it with XeLaTeX.")}</p>
+        ) : <div className={css.output} ref={outputRef} />}
       </Modal.Body>
 
       <Modal.Footer align="between">
         <div className={css.footerLeft}>
           {showLogToggle && phase === "done" && nativeLog.trim().length > 0 ? (
             <Modal.GhostButton onClick={() => { setShowLogView((prev) => !prev); }}>
-              {showLogView ? "Show Image" : "Show Log"}
+              {t(showLogView ? "Show Image" : "Show Log")}
             </Modal.GhostButton>
           ) : null}
         </div>
         <div className={css.footerRight}>
-          {showOpenInNewTab ? (
-            <Modal.SecondaryButton disabled={phase !== "done"} onClick={openInNewTab}>
-              Open in New Tab
-            </Modal.SecondaryButton>
-          ) : null}
-          <Modal.PrimaryButton disabled={phase !== "done"} onClick={downloadSvg}>
-            Download SVG
-          </Modal.PrimaryButton>
+          {japanese && (phase === "japanese-source" || phase === "native-error") ? (
+            <Modal.PrimaryButton onClick={downloadTex}>{t("Download LaTeX Source")}</Modal.PrimaryButton>
+          ) : (
+            <>
+              {showOpenInNewTab ? (
+                <Modal.SecondaryButton disabled={phase !== "done"} onClick={openInNewTab}>
+                  {t("Open in New Tab")}
+                </Modal.SecondaryButton>
+              ) : null}
+              <Modal.PrimaryButton disabled={phase !== "done"} onClick={downloadSvg}>
+                {t("Download SVG")}
+              </Modal.PrimaryButton>
+            </>
+          )}
         </div>
       </Modal.Footer>
     </Modal>

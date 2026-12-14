@@ -11,6 +11,23 @@ const deck = (preamble: string, body = "\\begin{frame}{A}\n  Text.\n\\end{frame}
   `\\documentclass{beamer}\n${preamble}\\begin{document}\n${body}\\end{document}\n`;
 
 describe("beamer compile engine", () => {
+  it("supplies Japanese fonts for a plain Japanese deck and respects configured engines and fonts", () => {
+    const plain = String.raw`\documentclass{beamer}
+\begin{document}
+\begin{frame}{結果}測定値 50\% の図\end{frame}
+\end{document}`;
+    const japanese = createBeamerCompileDocument(plain);
+    expect(japanese.engine).toBe("xelatex");
+    expect(japanese.text).toContain("\\usepackage{xeCJK}");
+    const lua = createBeamerCompileDocument(`% !TeX program = lualatex\n${plain}`);
+    expect(lua.engine).toBe("lualatex");
+    expect(lua.text).toContain("\\usepackage{luatexja}");
+    const custom = plain.replace("\\begin{document}", "\\usepackage{xeCJK}\n\\setCJKmainfont{MyFont}\n\\begin{document}");
+    expect(createBeamerCompileDocument(custom).text).not.toContain("HaranoAji");
+    expect(createBeamerCompileDocument(`% !TeX program = pdflatex\n${plain}`).engine).toBe("pdflatex");
+    expect(beamerTexEngine("% 日本語\n" + deck(""))).toBe("pdflatex");
+  });
+
   it("follows a % !TEX program line, then what the preamble loads", () => {
     expect(beamerTexEngine(deck(""))).toBe("pdflatex");
     expect(beamerTexEngine(`% !TEX program = xelatex\n${deck("")}`)).toBe("xelatex");

@@ -58,6 +58,24 @@ test("settings persist across reload and formatter line length is clamped", asyn
   await expect(page.locator("#setting-handle-size")).toHaveValue("11");
 });
 
+test.describe("Japanese interface", () => {
+  test.use({ locale: "ja-JP" });
+
+  test("follows the system language and remembers a manual override", async ({ page }) => {
+    await gotoApp(page);
+    await expect(page.locator("html")).toHaveAttribute("lang", "ja");
+    await expect(page.getByTestId("menu-section-file")).toHaveText(/ファイル/u);
+    await openMenuCommand(page, "file", "file.open-settings");
+    await page.getByRole("combobox", { name: "表示言語" }).selectOption("en");
+    await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await openMenuCommand(page, "file", "file.open-settings");
+    await page.getByRole("combobox", { name: "Language" }).selectOption("system");
+    await expect(page.getByRole("dialog", { name: "設定" })).toBeVisible();
+  });
+});
+
 test("codemirror mod plus and minus adjust editor font size", async ({ page }) => {
   await gotoApp(page);
 

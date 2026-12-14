@@ -108,6 +108,14 @@
   border-color: var(--border-light);
 }
 
+.translatedKey {
+  display: none;
+}
+
+.menuBar[data-access-keys] .translatedKey {
+  display: inline;
+}
+
 /* Shown once Alt, F10 or Alt+letter brought the keyboard to the menus. */
 .menuBar[data-access-keys] .accessKey {
   text-decoration: underline;

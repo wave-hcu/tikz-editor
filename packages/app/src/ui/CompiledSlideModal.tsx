@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { beamerCompiledPages, createBeamerCompileDocument, type BeamerCompiledPages, type BeamerTexEngine } from "@tikz-editor/core/beamer/index";
+import { useTranslate } from "../i18n/useLocale";
 import { Modal } from "./Modal";
 import { openPdfDocument, type PdfDocument } from "../pdf-asset-rasterizer";
 import type { LatexPdfCompileResult, PlatformFileApi, PlatformLatex } from "../platform/types";
@@ -10,6 +11,8 @@ import css from "./CompiledSlideModal.module.css";
 const ENGINE_NAMES: Record<BeamerTexEngine, string> = { pdflatex: "pdfLaTeX", xelatex: "XeLaTeX", lualatex: "LuaLaTeX" };
 
 type CompiledSlideModalProps = {
+  /** An extracted Japanese picture can be viewed as PDF when dvisvgm is unavailable. */
+  picture?: boolean;
   source: string;
   /** The active slide's frame index, whose page (at `step`) the dialog opens on. */
   frameIndex: number | null;
@@ -34,8 +37,9 @@ type State =
  * page: the whole deck compiles, so that frame numbers, navigation bars and
  * references read as in the PDF, and its pages can be stepped through.
  */
-export function CompiledSlideModal({ source, frameIndex, step, documentFileRef, buildKey, latex, exportFile, onClose }: CompiledSlideModalProps) {
-  const job = useMemo(() => createBeamerCompileDocument(source), [source]);
+export function CompiledSlideModal({ picture = false, source, frameIndex, step, documentFileRef, buildKey, latex, exportFile, onClose }: CompiledSlideModalProps) {
+  const t = useTranslate();
+  const job = useMemo(() => picture ? { engine: "xelatex" as const, text: source } : createBeamerCompileDocument(source), [picture, source]);
   const [state, setState] = useState<State>({ phase: "compiling" });
   const [page, setPage] = useState(1);
   const [pdf, setPdf] = useState<PdfDocument | null>(null);
@@ -59,8 +63,8 @@ export function CompiledSlideModal({ source, frameIndex, step, documentFileRef, 
       if (cancelled) return;
       const log = error instanceof Error ? error.message : String(error);
       const message = /Failed to spawn/u.test(log)
-        ? `${ENGINE_NAMES[job.engine]} not found. Install MacTeX or TeX Live to compile slides.`
-        : `${ENGINE_NAMES[job.engine]} stopped without making a PDF.`;
+        ? "{engine} not found. Install MacTeX or TeX Live to compile."
+        : "{engine} stopped without making a PDF.";
       setState({ phase: "error", message, log });
     }).finally(() => { window.clearInterval(timer); });
     return () => {
@@ -110,43 +114,43 @@ export function CompiledSlideModal({ source, frameIndex, step, documentFileRef, 
     return () => { window.removeEventListener("keydown", onKeyDown, true); };
   }, [pageCount, showLog]);
   const missing = compiled != null && frameIndex != null && !compiled.pages.framePages.has(frameIndex);
-  const statusText = state.phase === "compiling" ? `Compiling with ${ENGINE_NAMES[job.engine]}…${elapsed >= 2 ? ` ${elapsed} s` : ""}`
-    : state.phase === "error" ? state.message
-      : renderError ? `Can't display the PDF: ${renderError}`
-        : compiled?.hadErrors ? `${ENGINE_NAMES[job.engine]} reported errors. See the log.`
-          : missing ? "This slide isn't in the compiled PDF." : null;
+  const statusText = state.phase === "compiling" ? `${t("Compiling with {engine}…", { engine: ENGINE_NAMES[job.engine] })}${elapsed >= 2 ? ` ${elapsed} s` : ""}`
+    : state.phase === "error" ? t(state.message, { engine: ENGINE_NAMES[job.engine] })
+      : renderError ? t("Can’t display the PDF: {error}", { error: renderError })
+        : compiled?.hadErrors ? t("{engine} reported errors. See the log.", { engine: ENGINE_NAMES[job.engine] })
+          : missing ? t("This slide isn't in the compiled PDF.") : null;
   const savePdf = () => {
     if (!compiled || !exportFile) return;
-    void exportFile([new Uint8Array(compiled.pdf)], { fileName: pdfFileName(documentFileRef), mimeType: "application/pdf" });
+    void exportFile([new Uint8Array(compiled.pdf)], { fileName: picture ? "tikz-export.pdf" : pdfFileName(documentFileRef), mimeType: "application/pdf" });
   };
 
   return (
     <Modal variant="panel" onClose={onClose} labelledBy="compiled-slide-title" draggable resizable closeOnBackdrop
       initialWidth={760} initialHeight={600} className={css.dialog ?? ""}>
-      <Modal.Header title="Compiled Slide" titleId="compiled-slide-title" draggable showCloseButton onClose={onClose}
-        closeAriaLabel="Close compiled slide" />
+      <Modal.Header title={t(picture ? "Compiled Picture" : "Compiled Slide")} titleId="compiled-slide-title" draggable showCloseButton onClose={onClose}
+        closeAriaLabel={t(picture ? "Close compiled picture" : "Close compiled slide")} />
       {statusText ? <div className={css.statusBar} data-select="text" role={state.phase === "error" ? "alert" : "status"}>{statusText}</div> : null}
       <Modal.Body padding="none">
         <div className={css.output}>
-          {state.phase === "error" || showLog ? <pre className={css.log} data-select="text">{state.phase === "error" ? state.log : compiled?.log ?? "No log."}</pre>
-            : pdf && compiled ? <PdfPageView pdf={pdf} page={page} label={pageLabel(compiled.pages, page)} className={css.view ?? ""}
+          {state.phase === "error" || showLog ? <pre className={css.log} data-select="text">{state.phase === "error" ? state.log : compiled?.log ?? t("No log.")}</pre>
+            : pdf && compiled ? <PdfPageView pdf={pdf} page={page} label={pageLabel(compiled.pages, page, t)} className={css.view ?? ""}
               pageClassName={css.page ?? ""} onError={onRenderError} />
               : null}
         </div>
       </Modal.Body>
       <Modal.Footer align="between">
         <div className={css.footerSide}>
-          {compiled ? <Modal.GhostButton onClick={() => { setShowLog((shown) => !shown); }}>{showLog ? "Show Slide" : "Show Log"}</Modal.GhostButton> : null}
+          {compiled ? <Modal.GhostButton onClick={() => { setShowLog((shown) => !shown); }}>{t(showLog ? (picture ? "Show Image" : "Show Slide") : "Show Log")}</Modal.GhostButton> : null}
         </div>
-        {compiled && !showLog ? (
+        {compiled && !showLog && !picture ? (
           <div className={css.pager}>
-            <button type="button" className={css.step} aria-label="Previous page" disabled={page <= 1} onClick={() => { go(-1); }}>‹</button>
-            <span className={css.pageLabel} title={`Page ${page} of ${pageCount}`} aria-live="polite">{pageLabel(compiled.pages, page)}</span>
-            <button type="button" className={css.step} aria-label="Next page" disabled={page >= pageCount} onClick={() => { go(1); }}>›</button>
+            <button type="button" className={css.step} aria-label={t("Previous page")} disabled={page <= 1} onClick={() => { go(-1); }}>‹</button>
+            <span className={css.pageLabel} title={t("Page {page} of {total}", { page, total: pageCount })} aria-live="polite">{pageLabel(compiled.pages, page, t)}</span>
+            <button type="button" className={css.step} aria-label={t("Next page")} disabled={page >= pageCount} onClick={() => { go(1); }}>›</button>
           </div>
         ) : null}
         <div className={css.footerSide}>
-          {exportFile ? <Modal.SecondaryButton disabled={!compiled} onClick={savePdf}>Save PDF…</Modal.SecondaryButton> : null}
+          {exportFile ? <Modal.SecondaryButton disabled={!compiled} onClick={savePdf}>{t("Save PDF…")}</Modal.SecondaryButton> : null}
         </div>
       </Modal.Footer>
     </Modal>
@@ -154,12 +158,12 @@ export function CompiledSlideModal({ source, frameIndex, step, documentFileRef, 
 }
 
 /** "Slide 3 · build 2 of 3", by the editor's slide numbers; pages outside frames (note pages) by page number. */
-function pageLabel(pages: BeamerCompiledPages, page: number): string {
+function pageLabel(pages: BeamerCompiledPages, page: number, t: ReturnType<typeof useTranslate>): string {
   const frame = pages.pageFrames[page - 1];
-  if (frame == null) return `Page ${page}`;
+  if (frame == null) return t("Page {page}", { page });
   const builds = pages.framePages.get(frame) ?? [];
   const build = builds.indexOf(page);
-  return build >= 0 && builds.length > 1 ? `Slide ${frame + 1} · build ${build + 1} of ${builds.length}` : `Slide ${frame + 1}`;
+  return build >= 0 && builds.length > 1 ? t("Slide {slide} · build {build} of {total}", { slide: frame + 1, build: build + 1, total: builds.length }) : t("Slide {slide}", { slide: frame + 1 });
 }
 
 function sourceDirectoryFromFileRef(fileRef: DocumentFileRef | null): string | null {

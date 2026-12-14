@@ -1,3 +1,4 @@
+import { useTranslate } from "../i18n/useLocale";
 import { useEffect, useRef, type ReactNode } from "react";
 import css from "./ToolbarToolPopup.module.css";
 
@@ -17,6 +18,7 @@ export function ToolbarToolPopup({
   popupClassName?: string;
 }) {
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const t = useTranslate();
 
   useEffect(() => {
     if (!open) {
@@ -59,7 +61,7 @@ export function ToolbarToolPopup({
         <div
           className={[css.popup, popupClassName ?? ""].filter(Boolean).join(" ")}
           role="dialog"
-          aria-label="Tool options"
+          aria-label={t("Tool options")}
           data-testid={popupTestId}
         >
           {popup}
@@ -105,8 +107,9 @@ export function ToolbarPopupVisualChoiceGrid({
   ariaLabel?: string;
   className?: string;
 }) {
+  const t = useTranslate();
   return (
-    <div className={[css.visualChoiceGrid, className ?? ""].filter(Boolean).join(" ")} role="listbox" aria-label={ariaLabel}>
+    <div className={[css.visualChoiceGrid, className ?? ""].filter(Boolean).join(" ")} role="listbox" aria-label={t(ariaLabel)}>
       {choices.map((choice) => {
         const selected = choice.id === selectedId;
         const testId = testIdPrefix ? `${testIdPrefix}-${choice.id.replace(/\s+/g, "-")}` : undefined;
@@ -119,12 +122,12 @@ export function ToolbarPopupVisualChoiceGrid({
             data-testid={testId}
             className={[css.visualChoiceButton, selected ? css.visualChoiceButtonSelected : ""].filter(Boolean).join(" ")}
             onClick={() => { onSelect(choice.id); }}
-            title={choice.label}
+            title={t(choice.label)}
           >
             <span className={css.visualChoicePreview} aria-hidden="true">
               {choice.previewSvg ? <span dangerouslySetInnerHTML={{ __html: choice.previewSvg }} /> : choice.label[0]}
             </span>
-            <span className={css.visualChoiceLabel}>{choice.label}</span>
+            <span className={css.visualChoiceLabel}>{t(choice.label)}</span>
           </button>
         );
       })}
