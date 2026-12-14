@@ -1,3 +1,4 @@
+import { useSettingsStore } from "../settings/useSettingsStore";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal, flushSync } from "react-dom";
 import {
@@ -63,6 +64,7 @@ function ContextMenuPopup({
   // Tap-toggled submenu (one per level); hover still opens submenus via CSS
   // for mouse users, but touch needs an explicit open state.
   const [openSubmenuKey, setOpenSubmenuKey] = useState<string | null>(null);
+  const shortcuts = useSettingsStore(s => s.settings.shortcuts);
   const hasCheckItems = items.some(
     (item) => item.kind === "command" && bindings[item.commandId]?.checked != null
   );
@@ -155,7 +157,7 @@ function ContextMenuPopup({
           >
             {hasCheckItems ? <span className={css.check}>{binding?.checked ? "✓" : ""}</span> : null}
             <span className={css.label}>{item.label}</span>
-            <span className={css.shortcut}>{formatAccelerator(item.accelerator)}</span>
+            <span className={css.shortcut}>{formatAccelerator(shortcuts?.[item.commandId] ?? item.accelerator)}</span>
           </button>
         );
       })}

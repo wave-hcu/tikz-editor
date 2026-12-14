@@ -357,3 +357,9 @@
 :global(html[data-desktop-os="windows"]) .resetButton:hover:not(:disabled) {
   background: var(--control-hover-bg);
 }
+
+.shortcutHelp {
+  font-size: calc(var(--app-ui-scale, 1) * 12px);
+  color: var(--label-secondary);
+  line-height: 1.5;
+}

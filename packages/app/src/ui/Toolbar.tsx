@@ -1,3 +1,5 @@
+import { useSettingsStore } from "../settings/useSettingsStore";
+import { emptyShortcuts, toolTitle } from "./keyboard-shortcuts";
 import { useTranslate } from "../i18n/useLocale";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { RiDownloadCloudLine } from "@remixicon/react";
@@ -57,6 +59,7 @@ type ToolbarProps = {
 
 export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand, menuBar = null }: ToolbarProps) {
   const t = useTranslate();
+  const shortcuts = useSettingsStore(s => s.settings.shortcuts ?? emptyShortcuts);
   const documentId = useEditorStore(s => s.activeDocumentId);
   const drawingSurface = useEditorStore(s => s.documentKind !== "beamer" || parseDocumentRootId(s.activeRootId ?? "") != null);
   const toolMode = useEditorStore((s) => s.toolMode);
@@ -206,8 +209,8 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
     const capability = getToolCapabilityStatus(mode);
     const unsupported = capability.status === "unsupported";
     const buttonTitle = unsupported
-      ? `${t(toolDef.title)}\n${capability.reason}`
-      : t(toolDef.title);
+      ? `${toolTitle(toolDef, t(toolDef.title), shortcuts)}\n${capability.reason}`
+      : toolTitle(toolDef, t(toolDef.title), shortcuts);
     const Icon = toolDef.icon;
     const isActive = toolMode === mode;
 
@@ -270,8 +273,8 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
     const capability = getToolCapabilityStatus(mode);
     const unsupported = capability.status === "unsupported";
     const buttonTitle = unsupported
-      ? `${t(toolDef.title)}\n${capability.reason}`
-      : t(toolDef.title);
+      ? `${toolTitle(toolDef, t(toolDef.title), shortcuts)}\n${capability.reason}`
+      : toolTitle(toolDef, t(toolDef.title), shortcuts);
     const Icon = toolDef.icon;
     const isActive = toolMode === mode;
 
@@ -310,8 +313,8 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
     const capability = getToolCapabilityStatus(mode);
     const unsupported = capability.status === "unsupported";
     const buttonTitle = unsupported
-      ? `${t(toolDef.title)}\n${capability.reason}`
-      : t(toolDef.title);
+      ? `${toolTitle(toolDef, t(toolDef.title), shortcuts)}\n${capability.reason}`
+      : toolTitle(toolDef, t(toolDef.title), shortcuts);
     const Icon = toolDef.icon;
     const isActive = toolMode === mode;
 
@@ -395,8 +398,8 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
     const capability = getToolCapabilityStatus(mode);
     const unsupported = capability.status === "unsupported";
     const buttonTitle = unsupported
-      ? `${t(title)}\n${capability.reason}`
-      : t(title);
+      ? `${toolTitle(toolDef, t(title), shortcuts)}\n${capability.reason}`
+      : toolTitle(toolDef, t(title), shortcuts);
     const nextMode = resolveToolbarToolMode(toolMode, mode);
     const isActive = toolMode === mode;
 

@@ -3,6 +3,14 @@ import { japaneseInspector } from "./ja-inspector";
 // Keys are the editor's English UI strings. Only application-owned labels belong here.
 export const japanese: Readonly<Partial<Record<string, string>>> = {
   ...japaneseInspector,
+  "Shortcuts": "ショートカット",
+  "Drawing tools": "作図ツール",
+  "Menu commands": "メニュー操作",
+  "Show Grid": "グリッドの表示切り替え",
+  "Unassigned": "割り当てなし",
+  "(default)": "（既定）",
+  "Reset Shortcuts": "ショートカットを初期設定に戻す",
+  "Changes are saved immediately. To reuse a key, first set its current action to Unassigned.": "変更は自動で保存されます．使用中のキーを別の操作に使うには，元の操作を「割り当てなし」にしてください．",
   "File": "ファイル",
   "New": "新規作成",
   "New Beamer Presentation": "新規 Beamer プレゼンテーション",

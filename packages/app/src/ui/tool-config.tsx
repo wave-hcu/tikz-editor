@@ -213,16 +213,15 @@ export const TOOL_CREATE_MODES = [
 
 export type ToolCreateMode = (typeof TOOL_CREATE_MODES)[number];
 
-const TOOL_SHORTCUT_MAP = new Map<string, ToolMode>(
-  TOOL_BUTTONS.flatMap((tool) => (tool.shortcut ? [[tool.shortcut, tool.mode] as const] : []))
-);
 const TOOL_POPUP_KIND_MAP = new Map<ToolMode, ToolPopupKind>(
   TOOL_BUTTONS.flatMap((tool) => (tool.popupKind ? [[tool.mode, tool.popupKind] as const] : []))
 );
 
 
-export function toolModeFromShortcut(key: string): ToolMode | null {
-  return TOOL_SHORTCUT_MAP.get(key.toLowerCase()) ?? null;
+export function toolModeFromShortcut(key: string, shortcuts: Readonly<Record<string, string>> = {}): ToolMode | null {
+  if (!key) return null;
+  const letter = key.toUpperCase();
+  return TOOL_BUTTONS.find(tool => (shortcuts[tool.mode] ?? tool.shortcut?.toUpperCase()) === letter)?.mode ?? null;
 }
 
 export function resolveToolbarToolMode(currentMode: ToolMode, clickedMode: ToolMode): ToolMode {

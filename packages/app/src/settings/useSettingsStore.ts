@@ -5,6 +5,7 @@ import { loadSettings, platformDefaultSettings, saveSettings } from "./storage";
 
 type SettingsStore = {
   settings: AppSettings;
+  updateShortcuts: (shortcuts: Readonly<Record<string, string>>) => void;
   updateGeneralSettings: (patch: Partial<AppSettings["general"]>) => void;
   updateEditorSettings: (patch: Partial<AppSettings["editor"]>) => void;
   updateCanvasSettings: (patch: Partial<AppSettings["canvas"]>) => void;
@@ -16,6 +17,13 @@ type SettingsStore = {
 
 export const useSettingsStore = create<SettingsStore>((set) => ({
   settings: loadSettings(),
+  updateShortcuts: (shortcuts) => {
+    set((state) => {
+      const settings = { ...state.settings, shortcuts };
+      saveSettings(settings);
+      return { settings };
+    });
+  },
   updateGeneralSettings: (patch) => {
     set((state) => {
       const next: AppSettings = {
