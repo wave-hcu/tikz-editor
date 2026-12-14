@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useEditorStore } from "../store/store";
 import css from "./TabStrip.module.css";
 import { NEW_BEAMER_SOURCE } from "../presentation/launch";
@@ -31,6 +31,34 @@ export function TabStrip({
   const infoAnchor = useRef<HTMLButtonElement | null>(null);
   const closeInfo = useCallback(() => { setInfoId(null); }, []);
 
+  const activeTab = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    activeTab.current?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [activeDocumentId]);
+
+  useEffect(() => {
+    function cycleDocument(event: KeyboardEvent) {
+      if (event.key !== "Tab" || !event.ctrlKey || event.metaKey || event.altKey ||
+          event.defaultPrevented || event.isComposing || document.querySelector("dialog[open]")) return;
+
+      // Read the current order even for repeated key presses between renders.
+      const state = useEditorStore.getState();
+      const order = state.tabOrder;
+      const index = order.indexOf(state.activeDocumentId);
+      if (order.length < 2 || index < 0) return;
+      const next = order[(index + (event.shiftKey ? -1 : 1) + order.length) % order.length];
+      if (!next) return;
+      event.preventDefault();
+      event.stopPropagation();
+      closeInfo();
+      state.dispatch({ type: "SWITCH_DOCUMENT", documentId: next });
+    }
+
+    // Capture before editors that use plain Tab for indentation or field navigation.
+    window.addEventListener("keydown", cycleDocument, true);
+    return () => { window.removeEventListener("keydown", cycleDocument, true); };
+  }, [closeInfo]);
+
   const previewOrder =
     dragId.current && dragOverId
       ? reorder(tabOrder, dragId.current, dragOverId)
@@ -49,6 +77,7 @@ export function TabStrip({
           <div
             key={id}
             className={[css.tab, active ? css.tabActive : "", dragging ? css.tabDragging : ""].filter(Boolean).join(" ")}
+            ref={active ? activeTab : null}
             role="tab"
             aria-selected={active}
             data-testid={`tab-${id}`}
