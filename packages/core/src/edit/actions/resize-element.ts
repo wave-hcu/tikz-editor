@@ -31,6 +31,8 @@ import { changedSourceIdsForPropertyTarget, resolvePropertyTarget } from "../pro
 import { evaluateTikzFigure } from "../../semantic/evaluate.js";
 import { parseCircleRadiusFromCoordinateRaw, parseEllipseRadiiFromCoordinateRaw } from "../../semantic/path/parsers.js";
 import { parseLength, parseLengthWithInfo } from "../../semantic/coords/parse-length.js";
+import { spelledCoordinateFrame } from "../../semantic/site-context.js";
+import { resolveNodeShapeGeometryParams } from "../../semantic/nodes/shape-geometry.js";
 import { resolveNodeShape } from "../../semantic/nodes/options.js";
 import { applyMatrix, inverseMatrix, multiplyMatrix } from "../../semantic/transform.js";
 import { collectSourceWorldBounds } from "../snapping/index.js";
@@ -234,18 +236,21 @@ export function applyResizeElementAction(
     parseOptions
   );
   const changedSourceIds = changedSourceIdsForPropertyTarget(resizeTarget);
-  const isDiamondNodeShape = isDiamondNodeShapeInPathStatement(parsed.figure.body, elementId);
+  const nodeOptions = singleNodeOptions(parsed.figure.body, elementId);
+  const shape = resolveNodeShape(nodeOptions);
   const currentBounds = action.referenceBounds ?? resolveNodeResizeBounds(semantic.scene.elements, elementId);
   if (!currentBounds) {
     return { kind: "unsupported", reason: "No geometry bounds were found for the selected node." };
   }
 
-  const triangle = semantic.scene.elements.find((element): element is ScenePath =>
-    element.sourceRef.sourceId === elementId && element.kind === "Path" && !!element.triangleBaseAxis);
-  const position = triangle && semantic.editHandles.find(handle =>
+  const shapeElement = semantic.scene.elements.find(element =>
+    element.sourceRef.sourceId === elementId && !element.adornment && element.kind !== "Text");
+  const triangleAxis = shapeElement?.kind === "Path" ? shapeElement.triangleBaseAxis : undefined;
+  // Older programmatic edits omit fromCenter and supply a center-relative pointer.
+  const position = (triangleAxis !== undefined || action.fromCenter !== undefined) && semantic.editHandles.find(handle =>
     handle.kind === "node-position" && handle.sourceRef.sourceId === elementId && isCoordinateEditHandle(handle));
-  const anchored = triangle && position;
-  const center = anchored ? triangleFramePoint(triangle, action.role, true) : {
+  const anchored = shapeElement && position;
+  const center = anchored ? shapeFramePoint(shapeElement, action.role, true) : {
     x: (currentBounds.minX + currentBounds.maxX) / 2,
     y: (currentBounds.minY + currentBounds.maxY) / 2
   };
@@ -255,7 +260,7 @@ export function applyResizeElementAction(
   if (!affectsWidth && !affectsHeight) {
     return { kind: "unsupported", reason: `Unsupported resize role: ${action.role}` };
   }
-  const widthResizeStrategy = anchored ? "minimum-width" : resolveNodeWidthResizeStrategy(resizeTarget, affectsWidth);
+  const widthResizeStrategy = triangleAxis ? "minimum-width" : resolveNodeWidthResizeStrategy(resizeTarget, affectsWidth);
 
   const floorMutations = new Map<string, OptionMutation>([
     ["minimum width", { kind: "remove" }],
@@ -280,7 +285,7 @@ export function applyResizeElementAction(
   let requestedHeight = 2 * Math.abs(localPointerDelta.y);
   if (anchored && !action.fromCenter) {
     const size = resolveNodeResizeLocalSize(semantic.scene.elements, elementId);
-    if (!size) return { kind: "unsupported", reason: "Cannot measure triangle bounds." };
+    if (!size) return { kind: "unsupported", reason: "Cannot measure node bounds." };
     const signX = action.role.includes("left") ? -1 : 1;
     const signY = action.role.includes("bottom") ? -1 : 1;
     requestedWidth = Math.max(0, size.width / 2 + signX * localPointerDelta.x);
@@ -335,7 +340,7 @@ export function applyResizeElementAction(
   }
   const liveLocalSize = requireDefined(resolveNodeResizeLocalSize(semantic.scene.elements, elementId), "Missing required resolveNodeResizeLocalSize(semantic.scene.elements, elementId)");
 
-  if (isDiamondNodeShape && isSideResizeRole(action.role)) {
+  if (!anchored && shape === "diamond" && isSideResizeRole(action.role)) {
     const rewritten = rewriteDiamondSideResize({
       source,
       resizeTarget,
@@ -361,7 +366,10 @@ export function applyResizeElementAction(
   const preserveExplicitHeightFloor = targetHasOptionKey(resizeTarget, "minimum height");
 
   // Only swap the TikZ constraints. Candidate scoring stays in local visual axes.
-  const swapAxes = widthResizeStrategy === "minimum-width" && triangle?.triangleBaseAxis === "y";
+  const axialShape = shape === "single arrow" || shape === "double arrow" || shape === "cylinder" ||
+    shape === "isosceles triangle" || shape === "dart" || shape === "circular sector";
+  const swapAxes = widthResizeStrategy === "minimum-width" && (triangleAxis === "y" ||
+    (anchored && axialShape && resolveNodeShapeGeometryParams(nodeOptions).shapeBorderRotate % 180 === 0));
   const resizeCandidates = buildNodeResizeMutationCandidates({
     widthResizeStrategy,
     affectsWidth: swapAxes ? affectsHeight : affectsWidth,
@@ -375,15 +383,72 @@ export function applyResizeElementAction(
     preserveExplicitHeightFloor,
     ...(action.formatPrecision === undefined ? {} : { formatPrecision: action.formatPrecision })
   });
+  const fitBoth = anchored && widthResizeStrategy === "minimum-width" &&
+    (shape === "cloud" || shape === "ellipse callout" || shape === "cloud callout");
+  if (anchored && widthResizeStrategy === "minimum-width") {
+    // Callout tails and rounded ends extend beyond the minimum dimensions.
+    // Also try changing the authored dimensions by the actual drag distance.
+    const dimensions = resolveTargetMinimumDimensions(resizeTarget);
+    const deltaWidth = affectsWidth ? requestedWidth - liveLocalSize.width : 0;
+    const deltaHeight = affectsHeight ? requestedHeight - liveLocalSize.height : 0;
+    const proportional = shape === "trapezium" || shape === "circle" || shape === "regular polygon" || shape === "star" ||
+      shape === "circular sector" || shape === "semicircle" || shape === "kite" || shape === "dart" ||
+      (shape === "isosceles triangle" && !triangleAxis);
+    const factor = Math.max(RESIZE_EPSILON,
+      affectsWidth ? requestedWidth / liveLocalSize.width : 0,
+      affectsHeight ? requestedHeight / liveLocalSize.height : 0);
+    const mutations = new Map<string, OptionMutation>();
+    const setLength = (key: "minimum width" | "minimum height" | "minimum size", value: number) => {
+      mutations.set(key, { kind: "set", value: optionValueFor(key, canvasLength(pt(Math.max(value, RESIZE_EPSILON)), "pt",
+        fitBoth ? 4 : pointDimensionFormatOptions(action.formatPrecision).fractionDigits)) });
+    };
+    if (dimensions.hasMinimumSize) mutations.set("minimum size", { kind: "remove" });
+    if (proportional) {
+      if (dimensions.hasMinimumSize && !dimensions.hasExplicitMinimumWidth && !dimensions.hasExplicitMinimumHeight) {
+        setLength("minimum size", dimensions.minimumWidth * factor);
+      } else {
+        if (dimensions.hasExplicitMinimumWidth || dimensions.hasMinimumSize) setLength("minimum width", dimensions.minimumWidth * factor);
+        if (dimensions.hasExplicitMinimumHeight || dimensions.hasMinimumSize) setLength("minimum height", dimensions.minimumHeight * factor);
+      }
+    } else {
+      if (dimensions.hasMinimumSize || (dimensions.hasExplicitMinimumWidth && (swapAxes ? affectsHeight : affectsWidth))) {
+        setLength("minimum width", dimensions.minimumWidth + (swapAxes ? deltaHeight : deltaWidth));
+      }
+      if (dimensions.hasMinimumSize || (dimensions.hasExplicitMinimumHeight && (swapAxes ? affectsWidth : affectsHeight))) {
+        setLength("minimum height", dimensions.minimumHeight + (swapAxes ? deltaWidth : deltaHeight));
+      }
+    }
+    if (mutations.size) resizeCandidates.push(buildResizeCandidate(new Map(mutations), false));
+    if (fitBoth) {
+      // Changing the aspect of a curved outline also shifts its other extrema.
+      // Correct both dimensions against measured bounds, keeping the best trial.
+      let w = dimensions.minimumWidth + deltaWidth;
+      let h = dimensions.minimumHeight + deltaHeight;
+      for (let pass = 0; pass < 4; pass++) {
+        setLength("minimum width", w);
+        setLength("minimum height", h);
+        const trial = applyOptionMutationsToTarget(source, resizeTarget, mutations);
+        if (!trial) break;
+        resizeCandidates.push(buildResizeCandidate(new Map(mutations), false));
+        const size = resolveNodeResizeLocalSize(resolveSourceEvaluation(trial.source).semantic.scene.elements, elementId);
+        if (!size) break;
+        const dx = liveLocalSize.width + deltaWidth - size.width;
+        const dy = liveLocalSize.height + deltaHeight - size.height;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 0.01) break;
+        w += dx;
+        h += dy;
+      }
+    }
+  }
   const rewritten = chooseBestNodeResizeMutationCandidate({
     source,
     resizeTarget,
     elementId,
-    affectsWidth,
-    affectsHeight,
-    requestedWidth,
-    requestedHeight,
-    candidates: resizeCandidates,
+    affectsWidth: affectsWidth || !!fitBoth,
+    affectsHeight: affectsHeight || !!fitBoth,
+    requestedWidth: affectsWidth ? requestedWidth : liveLocalSize.width,
+    requestedHeight: affectsHeight ? requestedHeight : liveLocalSize.height,
+    candidates: dedupeResizeCandidates(resizeCandidates),
     resolveSourceEvaluation
   });
   if (!rewritten) {
@@ -399,24 +464,13 @@ export function applyResizeElementAction(
   }
 
   if (anchored) {
-    // The TikZ node position is not the center of the triangle's bounding box.
-    // Measure the actual result, including any intrinsic minimum size.
-    const next = resolveSourceEvaluation(rewritten.source).semantic.scene.elements.find(
-      (element): element is ScenePath => element.sourceRef.sourceId === elementId && element.kind === "Path" && !!element.triangleBaseAxis);
-    if (!next) return { kind: "unsupported", reason: "Cannot measure resized triangle." };
-    const before = triangleFramePoint(triangle, action.role, action.fromCenter);
-    const after = triangleFramePoint(next, action.role, action.fromCenter);
-    const destination = wp(position.world.x + before.x - after.x, position.world.y + before.y - after.y);
-    const span = position.sourceRef.sourceSpan;
-    const text = rewriteCoordinate(destination, position, source, false, undefined, { precision: "reparameterize" });
-    const patch = rewritten.patch;
-    if (!text || (span.from < patch.oldSpan.to && span.to > patch.oldSpan.from)) {
-      return { kind: "unsupported", reason: "Cannot reposition the triangle independently." };
-    }
-    const applied = applyTextReplacements(source, [
-      { span: patch.oldSpan, text: patch.replacement }, { span, text }
-    ]);
-    return { kind: "success", newSource: applied.source, patches: applied.patches, changedSourceIds };
+    // A node's coordinate can differ from the center of its rendered bounds.
+    const next = resolveSourceEvaluation(rewritten.source).semantic.scene.elements.find(element =>
+      element.sourceRef.sourceId === elementId && !element.adornment && element.kind === shapeElement.kind);
+    if (!next) return { kind: "unsupported", reason: "Cannot measure the resized shape." };
+    const before = shapeFramePoint(shapeElement, action.role, action.fromCenter);
+    const after = shapeFramePoint(next, action.role, action.fromCenter);
+    return moveResizeAnchor(source, rewritten, position, before.x - after.x, before.y - after.y, changedSourceIds);
   }
   return {
     kind: "success",
@@ -426,10 +480,29 @@ export function applyResizeElementAction(
   };
 }
 
-function triangleFramePoint(path: ScenePath, role: ResizeRole, center = false): WorldPoint {
+function moveResizeAnchor(
+  source: string, rewritten: OptionMutationApplyResult, position: EditHandle, dx: number, dy: number, changedSourceIds: string[]
+): EditActionResultLike {
+  const patch = rewritten.patch;
+  if (Math.abs(dx) < 1e-8 && Math.abs(dy) < 1e-8) {
+    return { kind: "success", newSource: rewritten.source, patches: [patch], changedSourceIds };
+  }
+  const destination = wp(position.world.x + dx, position.world.y + dy);
+  const span = position.sourceRef.sourceSpan;
+  const text = rewriteCoordinate(destination, position, source, false, undefined, { precision: "reparameterize" });
+  if (!text || (span.from < patch.oldSpan.to && span.to > patch.oldSpan.from)) {
+    return { kind: "unsupported", reason: "Cannot reposition the shape independently." };
+  }
+  const applied = applyTextReplacements(source, [
+    { span: patch.oldSpan, text: patch.replacement }, { span, text }
+  ]);
+  return { kind: "success", newSource: applied.source, patches: applied.patches, changedSourceIds };
+}
+
+function shapeFramePoint(path: SceneElement, role: ResizeRole, center = false): WorldPoint {
   const local = { ...path };
   delete local.transform;
-  const bounds = requireDefined(resolveNodeResizeBounds([local], path.sourceRef.sourceId), "Missing triangle bounds");
+  const bounds = requireDefined(resolveNodeResizeBounds([local], path.sourceRef.sourceId), "Missing shape bounds");
   const point = center ? wp((bounds.minX + bounds.maxX) / 2, (bounds.minY + bounds.maxY) / 2)
     : resolveFixedResizePoint(bounds, role);
   return path.transform ? applyMatrix(path.transform, point) : point;
@@ -1315,12 +1388,18 @@ function applyResizePathCircleOrEllipse(
     return { kind: "unsupported", reason: "Could not resolve local geometry for circle/ellipse resize." };
   }
 
-  const localDx = reach.x;
-  const localDy = reach.y;
   const currentLocalRadii = resolveCurrentLocalShapeRadii(context.syntax);
+  const fixed = action.fromCenter === false && currentLocalRadii;
   if ((!affectsWidth || !affectsHeight) && !currentLocalRadii) {
     return { kind: "unsupported", reason: "Resize requires explicit circle/ellipse radii for single-axis drags." };
   }
+  const frame = spelledCoordinateFrame(context.centerHandle.siteContext, { unitlessX: spelling.unitless, unitlessY: spelling.unitless });
+  const signX = action.role.includes("left") ? -1 : 1;
+  const signY = action.role.includes("bottom") ? -1 : 1;
+  const delta = fixed && worldVectorToFrameLocal(
+    worldVector(pt(action.newWorld.x - context.center.x), pt(action.newWorld.y - context.center.y)), frame);
+  const localDx = fixed && delta ? Math.max(RESIZE_EPSILON, (fixed.rx + signX * delta.x) / 2) : reach.x;
+  const localDy = fixed && delta ? Math.max(RESIZE_EPSILON, (fixed.ry + signY * delta.y) / 2) : reach.y;
 
   let nextRxLocal = localDx;
   if (!affectsWidth && currentLocalRadii) {
@@ -1363,19 +1442,24 @@ function applyResizePathCircleOrEllipse(
   nextRxLocal = Math.max(nextRxLocal, RESIZE_EPSILON);
   nextRyLocal = Math.max(nextRyLocal, RESIZE_EPSILON);
 
-  const radii = writeRadii({ ...reach, x: nextRxLocal, y: nextRyLocal }, { units: currentRadiusUnits(context.syntax) });
+  // Keep the radius as precise as the new center so their difference stays fixed.
+  const radii = writeRadii({ ...reach, x: nextRxLocal, y: nextRyLocal }, {
+    units: currentRadiusUnits(context.syntax), ...(fixed ? { precision: "reparameterize" } : {})
+  });
+  const finish = (rewritten: OptionMutationApplyResult): EditActionResultLike => {
+    if (!fixed) return { kind: "success", newSource: rewritten.source, patches: [rewritten.patch], changedSourceIds: [elementId] };
+    const dx = affectsWidth ? signX * (nextRxLocal - fixed.rx) : 0;
+    const dy = affectsHeight ? signY * (nextRyLocal - fixed.ry) : 0;
+    return moveResizeAnchor(source, rewritten, context.centerHandle,
+      frame.a * dx + frame.c * dy, frame.b * dx + frame.d * dy, [elementId]);
+  };
   const payloadRewrite = rewriteShapePayloadCoordinate(source, context.syntax, radii);
   if (payloadRewrite) {
     const rewritten = applySpanTextReplacement(source, payloadRewrite.span, payloadRewrite.text);
     if (!rewritten) {
       return { kind: "unsupported", reason: "Resize would not change node constraints." };
     }
-    return {
-      kind: "success",
-      newSource: rewritten.source,
-      patches: [rewritten.patch],
-      changedSourceIds: [action.elementId]
-    };
+    return finish(rewritten);
   }
 
   const radiusMutations = buildShapeRadiusMutations(context, radii);
@@ -1391,12 +1475,7 @@ function applyResizePathCircleOrEllipse(
     if (!rewritten) {
       return { kind: "unsupported", reason: "Resize would not change node constraints." };
     }
-    return {
-      kind: "success",
-      newSource: rewritten.source,
-      patches: [rewritten.patch],
-      changedSourceIds: [action.elementId]
-    };
+    return finish(rewritten);
   }
 
   const inserted = optionList(context.shapeKind === "circle"
@@ -1407,12 +1486,7 @@ function applyResizePathCircleOrEllipse(
     to: context.syntax.keywordSpan.to
   }, inserted), "Missing required applySpanTextReplacement(source, { from: context.syntax.keywordSpan.to, to: context.syntax.keywordSp");
 
-  return {
-    kind: "success",
-    newSource: rewritten.source,
-    patches: [rewritten.patch],
-    changedSourceIds: [action.elementId]
-  };
+  return finish(rewritten);
 }
 
 function resolvePathShapeResizeContext(
@@ -2300,16 +2374,10 @@ function collectPathNodeIds(items: readonly PathItem[]): string[] {
   return [...new Set(ids)];
 }
 
-function isDiamondNodeShapeInPathStatement(statements: readonly Statement[], elementId: string): boolean {
-  const pathStatement = findPathStatementById(statements, elementId);
-  if (!pathStatement) {
-    return false;
-  }
-  const nodes = collectPathNodeItems(pathStatement.items);
-  if (nodes.length !== 1) {
-    return false;
-  }
-  return resolveNodeShape(requireArrayValue(nodes, 0).options) === "diamond";
+function singleNodeOptions(statements: readonly Statement[], elementId: string) {
+  const path = findPathStatementById(statements, elementId);
+  const nodes = path ? collectPathNodeItems(path.items) : [];
+  return nodes.length === 1 ? requireArrayValue(nodes, 0).options : undefined;
 }
 
 function collectPathNodeItems(items: readonly PathItem[]): NodeItem[] {

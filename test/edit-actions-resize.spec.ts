@@ -266,6 +266,57 @@ describe("applyEditAction – resizeElement", () => {
     }
   }
 
+  const freeShapes = [
+    "rectangle", "rounded corners", "ellipse", "diamond", "isosceles triangle,isosceles triangle stretches",
+    "starburst", "cylinder", "cloud", "signal", "tape", "single arrow", "double arrow", "rectangle callout",
+    "rounded rectangle", "chamfered rectangle", "ellipse callout", "cloud callout", "cross out", "strike out"
+  ];
+  const coupledShapes = ["circle", "trapezium", "semicircle", "isosceles triangle", "kite", "dart", "regular polygon", "star", "circular sector"];
+  const pathCommands = new Map([
+    ["rectangle path", "(0pt,0pt) rectangle (60pt,40pt)"],
+    ["ellipse path", "(0,0) ellipse (30pt and 20pt)"],
+    ["circle path", "(0,0) circle [radius=30pt]"]
+  ]);
+  it.each([...freeShapes, ...coupledShapes, ...pathCommands.keys()])("anchors all canvas handles on %s", shape => {
+    const command = pathCommands.get(shape);
+    const body = command ? String.raw`\draw ${command};`
+      : String.raw`\node[draw,${shape},minimum width=60pt,minimum height=40pt] at (0,0) {};`;
+    const source = String.raw`\begin{tikzpicture}
+      ${body}
+    \end{tikzpicture}`;
+    function bounds(code: string) {
+      const scene = evaluateTikzFigure(parseTikz(code).figure, code).scene;
+      const box = collectSourceWorldBounds(scene.elements).get("path:0");
+      if (!box) throw new Error("Missing shape bounds");
+      return box;
+    }
+    const b = bounds(source);
+    for (const role of resizeRoles) {
+      for (const delta of [10, -5]) {
+        const x = role.includes("left") ? b.minX - delta : role.includes("right") ? b.maxX + delta : (b.minX + b.maxX) / 2;
+        const y = role.includes("bottom") ? b.minY - delta : role.includes("top") ? b.maxY + delta : (b.minY + b.maxY) / 2;
+        const result = applyEditAction(source, [], {
+          kind: "resizeElement", elementId: "path:0", role, fromCenter: false, newWorld: wp(x, y)
+        });
+        const label = role + " " + delta;
+        expect(result.kind, label).toBe("success");
+        if (result.kind !== "success") return;
+        const next = bounds(result.newSource);
+        const coupled = coupledShapes.includes(shape) || shape === "circle path";
+        for (const [side, key, opposite] of [
+          ["left", "minX", "right"], ["right", "maxX", "left"], ["top", "maxY", "bottom"], ["bottom", "minY", "top"]
+        ] as const) {
+          if (role.includes(side)) {
+            const sign = key === "minX" || key === "minY" ? -1 : 1;
+            expect((next[key] - b[key]) * sign * Math.sign(delta), label).toBeGreaterThan(0);
+          } else if (!coupled || role.includes(opposite)) {
+            expect(next[key], label + " " + side).toBeCloseTo(b[key], 1);
+          }
+        }
+      }
+    }
+  });
+
   it.each([0, 90, 180, 270])("anchors stretched triangle edges and corners at %i degrees", (angle) => {
     checkFixedEdges(String.raw`\begin{tikzpicture}
   \node[draw,isosceles triangle,isosceles triangle stretches,shape border rotate=${angle},minimum width=40pt,minimum height=60pt] at (0,0) {};

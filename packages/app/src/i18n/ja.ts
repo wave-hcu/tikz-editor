@@ -217,7 +217,7 @@ export const japanese: Readonly<Partial<Record<string, string>>> = {
   "Medium": "中",
   "Large": "大",
   "Resize from Center": "中心を固定して拡大縮小",
-  "Applies to rectangle paths, stretched triangles and groups. With Ctrl selected, Alt or ⌘ bypasses snapping.": "長方形パス，「伸縮」を有効にした二等辺三角形，グループが対象です．Ctrl を選ぶと，Alt または ⌘ でスナップを一時解除できます．",
+  "Applies to editable shapes and groups. With Ctrl selected, Alt or ⌘ bypasses snapping.": "編集可能な図形とグループが対象です．Ctrl を選ぶと，Alt または ⌘ でスナップを一時解除できます．",
   "Always": "常に中心固定",
   "Text Editing Surface": "テキスト編集欄の位置",
   "Where canvas text editing shows the source. Long buffers always use the docked bar.": "キャンバス上のテキストを編集するときにソースを表示する位置です。長いソースは常に下部のバーに表示します。",

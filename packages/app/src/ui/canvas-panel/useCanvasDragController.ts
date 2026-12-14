@@ -715,7 +715,7 @@ export function useCanvasDragController(params: UseCanvasDragControllerParams) {
           role: drag.role,
           newWorld,
           ...(rectangleBaseline != null ? { rectangleBaseline } : {}),
-          ...(fromCenter ? { fromCenter } : {}),
+          ...(drag.measurementMode === "opposite-corner" ? { fromCenter } : {}),
           preserveAspect: event.shiftKey,
           ...((drag.snapTargets && (drag.snapTargets.x.length || drag.snapTargets.y.length)) ? { formatPrecision: "snapped" } : formatPrecision !== undefined ? { formatPrecision } : {}),
           referenceBounds: resizeFrameWorldBounds(drag.initialFrame),

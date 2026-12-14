@@ -18,6 +18,12 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("prepared edit geometry", () => {
   it.each([
+    ["path:0", String.raw`\node[draw,minimum size=40pt] at (1,0) {};`],
+    ["path:0", String.raw`\node[draw,ellipse,minimum width=60pt,minimum height=30pt] at (1,0) {};`],
+    ["path:0", String.raw`\node[draw,diamond,minimum width=60pt,minimum height=30pt] at (1,0) {};`],
+    ["path:0", String.raw`\draw (1,0) ellipse (30pt and 15pt);`],
+    ["path:0", String.raw`\draw (1,0) circle (30pt);`],
+    ["path:0", String.raw`\draw (1,0) ellipse (1 and 0.5);`],
     ["path:0", String.raw`\node[draw,isosceles triangle,isosceles triangle stretches,minimum width=40pt,minimum height=60pt] at (2,1) {};`],
     ["scope:0", String.raw`\begin{scope}
       \node[draw,minimum width=20pt,minimum height=10pt] at (10pt,5pt) {};
@@ -34,7 +40,7 @@ describe("prepared edit geometry", () => {
     let current = geometry.source;
     for (const dx of [15, -5, 0]) {
       const result = applyEditAction(current, [], {
-        kind: "resizeElement", elementId, role: "right", newWorld: wp(initial.maxX + dx, 0)
+        kind: "resizeElement", elementId, role: "right", fromCenter: false, newWorld: wp(initial.maxX + dx, 0)
       }, { geometry, parseOptions: { propertyWriteMode: "drag-frame" } });
       if (result.kind !== "success") throw new Error(JSON.stringify(result));
       expectPatchesReconstructSource(current, result);
