@@ -2,6 +2,7 @@
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
+import { LocaleContext } from "../../packages/app/src/i18n/useLocale";
 import { loadSettings } from "../../packages/app/src/settings/storage";
 import { useSettingsStore } from "../../packages/app/src/settings/useSettingsStore";
 import { useEditorStore } from "../../packages/app/src/store/store";
@@ -64,6 +65,15 @@ it("reorders tools, pins a triangle, reloads, cancels and restores defaults", as
     expect(button("Matrix")).toBeDefined();
     expect(host.querySelector('[aria-label="Isosceles triangle"]')).toBeNull();
     expect(toolbarItems(loadSettings().general.toolbar)).toEqual(DEFAULT_TOOLBAR);
+    await act(() => {
+      root.render(createElement(LocaleContext.Provider, { value: "ja" },
+        createElement(Toolbar, { onPresentationOptions: vi.fn() })));
+    });
+    await click("ツールバーをカスタマイズ");
+    await click("二等辺三角形を追加");
+    await click("保存");
+    expect(button("二等辺三角形")).toBeDefined();
+    expect(loadSettings().general.toolbar?.at(-1)).toBe("shape:isosceles triangle");
   } finally {
     await act(() => { root.unmount(); });
     useEditorStore.setState(originalEditor);

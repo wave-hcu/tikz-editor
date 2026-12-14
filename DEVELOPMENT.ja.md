@@ -4,10 +4,10 @@
 
 ## 開発環境の起動
 
-日本語化ブランチを取得し，リポジトリのルートで依存パッケージをインストールします．
+統合版の `wave-hcu` ブランチを取得し，リポジトリのルートで依存パッケージをインストールします．
 
 ```bash
-git clone --branch feature/japanese-localization https://github.com/wave-hcu/tikz-editor.git
+git clone --branch wave-hcu https://github.com/wave-hcu/tikz-editor.git
 cd tikz-editor
 npm ci
 ```
