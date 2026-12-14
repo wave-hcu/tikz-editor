@@ -37,6 +37,7 @@ import { Modal } from "./Modal";
 import { isMacLikePlatform, isWindowsLikePlatform } from "./key-labels";
 import { isCodeMirrorEventTarget } from "./editor-commands";
 import { useEditorCommandRuntime } from "./editor-command-runtime";
+import { changedCommand, emptyShortcuts, withShortcuts } from "./keyboard-shortcuts";
 import { toolModeFromShortcut } from "./tool-config";
 import { createSingleFlightScheduler } from "./compute-scheduler";
 import { yieldToBrowser } from "../yield-to-browser";
@@ -359,9 +360,10 @@ function EditorApp({ locale }: { locale: Locale }) {
   const presenting = !!presentation.snapshot;
   const menuFocus = platform.menu?.usesNativeMenuBar ? presentation.focus : "editor";
   const poster = useSinglePagePoster();
-  const menuDefinition = useMemo(() => appMenuForDocument(filterAppMenuDefinitionForTarget(APP_MENU_DEFINITION, menuTarget), {
+  const shortcuts = useSettingsStore(s => s.settings.shortcuts ?? emptyShortcuts);
+  const menuDefinition = useMemo(() => withShortcuts(appMenuForDocument(filterAppMenuDefinitionForTarget(APP_MENU_DEFINITION, menuTarget), {
     kind: documentKind, nestedDrawing, presenting, focus: menuFocus, poster
-  }), [menuTarget, documentKind, nestedDrawing, presenting, menuFocus, poster]);
+  }), shortcuts), [menuTarget, documentKind, nestedDrawing, presenting, menuFocus, poster, shortcuts]);
   const [showOpenExampleModal, setShowOpenExampleModal] = useState(false);
   const [showOpenFromArxivModal, setShowOpenFromArxivModal] = useState(false);
   const [openFromArxivSession, setOpenFromArxivSession] = useState<ArxivPaperSession>({
@@ -1758,6 +1760,15 @@ function EditorApp({ locale }: { locale: Locale }) {
 
       const runtime = commandRuntimeRef.current;
       const currentToolMode = toolModeRef.current;
+      if (e.isComposing || e.keyCode === 229 || e.target instanceof HTMLSelectElement) return;
+      const custom = changedCommand(e, shortcuts);
+      if (custom !== undefined) {
+        if (!custom || (custom.canvas && !isCanvasViewportFocused())) return;
+        if (isEditableShortcutTarget(e.target) || isEditableShortcutTarget(document.activeElement) ||
+            isCodeMirrorEventTarget(e.target) || isCodeMirrorEventTarget(document.activeElement)) return;
+        if (runtime.runCommand(custom.id, "shortcut")) e.preventDefault();
+        return;
+      }
       const key = e.key.toLowerCase();
       if ((e.ctrlKey || e.metaKey) && !e.altKey && key === "enter") {
         if (runtime.runCommand(e.shiftKey ? APP_MENU_COMMAND_IDS.PRESENT_BEGINNING : APP_MENU_COMMAND_IDS.PRESENT_CURRENT, "shortcut")) e.preventDefault();
@@ -1971,7 +1982,7 @@ function EditorApp({ locale }: { locale: Locale }) {
       }
 
       if (!e.ctrlKey && !e.metaKey && !e.altKey) {
-        const shortcutMode = toolModeFromShortcut(key);
+        const shortcutMode = toolModeFromShortcut(key, shortcuts);
         if (shortcutMode) {
           // On a slide, a drawing tool opens the slide's drawing layer (the reducer's SET_TOOL_MODE).
           dispatch({ type: "SET_TOOL_MODE", mode: shortcutMode });
@@ -1993,7 +2004,7 @@ function EditorApp({ locale }: { locale: Locale }) {
 
     window.addEventListener("keydown", onKeyDown);
     return () => { window.removeEventListener("keydown", onKeyDown); };
-  }, [dispatch]);
+  }, [dispatch, shortcuts]);
 
   const appStyle: CSSProperties & { [key: `--${string}`]: string | number } = {
     "--app-ui-font-size": `${uiFontSizePx}px`,

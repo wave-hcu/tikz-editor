@@ -1,3 +1,4 @@
+import { emptyShortcuts, toolTitle } from "./keyboard-shortcuts";
 import { useTranslate } from "../i18n/useLocale";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useSettingsStore } from "../settings/useSettingsStore";
@@ -64,6 +65,7 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
   const layout = useSettingsStore(state => state.settings.general.toolbar);
   const version = useSettingsStore(state => state.settings.general.toolbarVersion);
   const items = useMemo(() => toolbarItems(layout, version), [layout, version]);
+  const shortcuts = useSettingsStore(s => s.settings.shortcuts ?? emptyShortcuts);
   const documentId = useEditorStore(s => s.activeDocumentId);
   const drawingSurface = useEditorStore(s => s.documentKind !== "beamer" || parseDocumentRootId(s.activeRootId ?? "") != null);
   const toolMode = useEditorStore((s) => s.toolMode);
@@ -217,8 +219,8 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
     const capability = getToolCapabilityStatus(mode);
     const unsupported = capability.status === "unsupported";
     const buttonTitle = unsupported
-      ? `${t(toolDef.title)}\n${capability.reason}`
-      : t(toolDef.title);
+      ? `${toolTitle(toolDef, t(toolDef.title), shortcuts)}\n${capability.reason}`
+      : toolTitle(toolDef, t(toolDef.title), shortcuts);
     const Icon = toolDef.icon;
     const isActive = toolMode === mode;
 
@@ -281,8 +283,8 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
     const capability = getToolCapabilityStatus(mode);
     const unsupported = capability.status === "unsupported";
     const buttonTitle = unsupported
-      ? `${t(toolDef.title)}\n${capability.reason}`
-      : t(toolDef.title);
+      ? `${toolTitle(toolDef, t(toolDef.title), shortcuts)}\n${capability.reason}`
+      : toolTitle(toolDef, t(toolDef.title), shortcuts);
     const Icon = toolDef.icon;
     const isActive = toolMode === mode && !items.some(item => item.kind === "shape" && item.shape === selectedAddShape);
 
@@ -321,8 +323,8 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
     const capability = getToolCapabilityStatus(mode);
     const unsupported = capability.status === "unsupported";
     const buttonTitle = unsupported
-      ? `${t(toolDef.title)}\n${capability.reason}`
-      : t(toolDef.title);
+      ? `${toolTitle(toolDef, t(toolDef.title), shortcuts)}\n${capability.reason}`
+      : toolTitle(toolDef, t(toolDef.title), shortcuts);
     const Icon = toolDef.icon;
     const isActive = toolMode === mode;
 
@@ -406,8 +408,8 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
     const capability = getToolCapabilityStatus(mode);
     const unsupported = capability.status === "unsupported";
     const buttonTitle = unsupported
-      ? `${t(title)}\n${capability.reason}`
-      : t(title);
+      ? `${toolTitle(toolDef, t(title), shortcuts)}\n${capability.reason}`
+      : toolTitle(toolDef, t(title), shortcuts);
     const nextMode = resolveToolbarToolMode(toolMode, mode);
     const isActive = toolMode === mode;
 

@@ -1,3 +1,4 @@
+import { readShortcuts } from "../ui/keyboard-shortcuts";
 import type { AppSettings } from "./types";
 import {
   DEFAULT_SETTINGS, UI_FONT_SIZE_MIN_PX, UI_FONT_SIZE_MAX_PX,
@@ -59,6 +60,7 @@ export function loadSettings(): AppSettings {
     const canvas = readSection(parsedCandidate.canvas);
     const colorPicker = readSection(parsedCandidate.colorPicker);
     return {
+      ...(isRecord(parsedCandidate.shortcuts) ? { shortcuts: readShortcuts(parsedCandidate.shortcuts) } : {}),
       general: {
         language: readOption(general.language, ["system", "en", "ja"], defaults.general.language),
         ...(Array.isArray(general.toolbar) && general.toolbar.every(item => typeof item === "string")

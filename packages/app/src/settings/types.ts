@@ -41,6 +41,7 @@ export type CanvasSettings = {
 };
 
 export type AppSettings = {
+  shortcuts?: Readonly<Record<string, string>>;
   general: GeneralSettings;
   editor: EditorSettings;
   canvas: CanvasSettings;

@@ -1,4 +1,5 @@
 import { useTranslate } from "../i18n/useLocale";
+import { useSettingsStore } from "../settings/useSettingsStore";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal, flushSync } from "react-dom";
 import {
@@ -69,6 +70,7 @@ function ContextMenuPopup({
     const step = label.match(/step \(?(\d+)/u)?.[1];
     return step ? t(label.replace(step, "{step}"), { step }) : t(label);
   }
+  const shortcuts = useSettingsStore(s => s.settings.shortcuts);
   const hasCheckItems = items.some(
     (item) => item.kind === "command" && bindings[item.commandId]?.checked != null
   );
@@ -161,7 +163,7 @@ function ContextMenuPopup({
           >
             {hasCheckItems ? <span className={css.check}>{binding?.checked ? "✓" : ""}</span> : null}
             <span className={css.label}>{menuLabel(item.label)}</span>
-            <span className={css.shortcut}>{formatAccelerator(item.accelerator)}</span>
+            <span className={css.shortcut}>{formatAccelerator(shortcuts?.[item.commandId] ?? item.accelerator)}</span>
           </button>
         );
       })}
