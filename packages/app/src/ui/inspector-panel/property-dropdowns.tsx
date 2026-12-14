@@ -1,3 +1,4 @@
+import { localizeOptions, type InspectorTranslator } from "./localize-options";
 import { CustomDropdown } from "../CustomDropdown";
 import css from "./InspectorPanel.module.css";
 import type {
@@ -73,6 +74,7 @@ import {
 } from "./panel-helpers";
 
 export function renderArrowTipDropdown(
+  t: InspectorTranslator,
   property: {
     id: string;
     label: string;
@@ -96,9 +98,9 @@ export function renderArrowTipDropdown(
 
   return (
     <CustomDropdown
-      ariaLabel={property.label}
+      ariaLabel={t(property.label)}
       value={dropdownValue}
-      options={dropdownOptions}
+      options={localizeOptions(dropdownOptions, t)}
       disabled={!writable}
       onChange={(nextValue) => {
         if (!writable || !isSelectableArrowTipValue(nextValue)) {
@@ -119,7 +121,7 @@ export function renderArrowTipDropdown(
           <span className={css.arrowTipValuePreview}>
             <ArrowTipPreview side={property.side} preset={previewPreset} lineWidth={property.previewLineWidth} />
           </span>
-          <span className={[css.arrowTipValueLabel, valueClassName ?? ""].filter(Boolean).join(" ")}>{displayLabel}</span>
+          <span className={[css.arrowTipValueLabel, valueClassName ?? ""].filter(Boolean).join(" ")}>{t(displayLabel)}</span>
         </span>
       )}
       renderOption={(option, state) => {
@@ -142,6 +144,7 @@ export function renderArrowTipDropdown(
 }
 
 export function renderDashStyleDropdown(
+  t: InspectorTranslator,
   property: {
     label: string;
     value: DashStylePresetId;
@@ -158,14 +161,15 @@ export function renderDashStyleDropdown(
 ) {
   const dropdownValue: DashStyleDropdownValue = valueOverride ?? property.value;
   const dropdownOptions = toDashStyleDropdownOptions(property.options);
+  const dashLabel = (label: string) => t(label === "Solid" ? "Solid line" : label);
   const displayLabel = dashStyleValueLabel(dropdownValue, property.options);
   const previewPreset = dashStylePreviewPreset(dropdownValue);
 
   return (
     <CustomDropdown
-      ariaLabel={property.label}
+      ariaLabel={t(property.label)}
       value={dropdownValue}
-      options={dropdownOptions}
+      options={localizeOptions(dropdownOptions, dashLabel)}
       disabled={!writable}
       onChange={(nextValue) => {
         if (!writable || !isSelectableDashStyleValue(nextValue)) {
@@ -186,7 +190,7 @@ export function renderDashStyleDropdown(
           <span className={css.dashStyleValuePreview}>
             <DashStylePreview preset={previewPreset} lineWidth={property.previewLineWidth} />
           </span>
-          <span className={[css.dashStyleValueLabel, valueClassName ?? ""].filter(Boolean).join(" ")}>{displayLabel}</span>
+          <span className={[css.dashStyleValueLabel, valueClassName ?? ""].filter(Boolean).join(" ")}>{dashLabel(displayLabel)}</span>
         </span>
       )}
       renderOption={(option, state) => {
@@ -209,6 +213,7 @@ export function renderDashStyleDropdown(
 }
 
 export function renderLineCapDropdown(
+  t: InspectorTranslator,
   property: {
     label: string;
     value: LineCapPresetId;
@@ -230,9 +235,9 @@ export function renderLineCapDropdown(
 
   return (
     <CustomDropdown
-      ariaLabel={property.label}
+      ariaLabel={t(property.label)}
       value={dropdownValue}
-      options={dropdownOptions}
+      options={localizeOptions(dropdownOptions, t)}
       disabled={!writable}
       onChange={(nextValue) => {
         if (!writable || !isSelectableLineCapValue(nextValue)) {
@@ -253,7 +258,7 @@ export function renderLineCapDropdown(
           <span className={css.lineCapValuePreview}>
             <LineCapPreview preset={previewPreset} lineWidth={property.previewLineWidth} />
           </span>
-          <span className={[css.lineCapValueLabel, valueClassName ?? ""].filter(Boolean).join(" ")}>{displayLabel}</span>
+          <span className={[css.lineCapValueLabel, valueClassName ?? ""].filter(Boolean).join(" ")}>{t(displayLabel)}</span>
         </span>
       )}
       renderOption={(option, state) => {
@@ -276,6 +281,7 @@ export function renderLineCapDropdown(
 }
 
 export function renderLineJoinDropdown(
+  t: InspectorTranslator,
   property: {
     label: string;
     value: LineJoinPresetId;
@@ -297,9 +303,9 @@ export function renderLineJoinDropdown(
 
   return (
     <CustomDropdown
-      ariaLabel={property.label}
+      ariaLabel={t(property.label)}
       value={dropdownValue}
-      options={dropdownOptions}
+      options={localizeOptions(dropdownOptions, t)}
       disabled={!writable}
       onChange={(nextValue) => {
         if (!writable || !isSelectableLineJoinValue(nextValue)) {
@@ -320,7 +326,7 @@ export function renderLineJoinDropdown(
           <span className={css.lineJoinValuePreview}>
             <LineJoinPreview preset={previewPreset} lineWidth={property.previewLineWidth} />
           </span>
-          <span className={[css.lineJoinValueLabel, valueClassName ?? ""].filter(Boolean).join(" ")}>{displayLabel}</span>
+          <span className={[css.lineJoinValueLabel, valueClassName ?? ""].filter(Boolean).join(" ")}>{t(displayLabel)}</span>
         </span>
       )}
       renderOption={(option, state) => {
@@ -343,6 +349,7 @@ export function renderLineJoinDropdown(
 }
 
 export function renderPathMorphingDecorationDropdown(
+  t: InspectorTranslator,
   property: {
     label: string;
     value: PathMorphingDecorationPresetId;
@@ -364,9 +371,9 @@ export function renderPathMorphingDecorationDropdown(
 
   return (
     <CustomDropdown
-      ariaLabel={property.label}
+      ariaLabel={t(property.label)}
       value={dropdownValue}
-      options={dropdownOptions}
+      options={localizeOptions(dropdownOptions, t)}
       disabled={!writable}
       onChange={(nextValue) => {
         if (!writable || !isSelectablePathMorphingDecorationValue(nextValue)) {
@@ -387,7 +394,7 @@ export function renderPathMorphingDecorationDropdown(
           <span className={css.pathMorphingDecorationValuePreview}>
             <PathMorphingDecorationPreview preset={previewPreset} lineWidth={property.previewLineWidth} />
           </span>
-          <span className={[css.pathMorphingDecorationValueLabel, valueClassName ?? ""].filter(Boolean).join(" ")}>{displayLabel}</span>
+          <span className={[css.pathMorphingDecorationValueLabel, valueClassName ?? ""].filter(Boolean).join(" ")}>{t(displayLabel)}</span>
         </span>
       )}
       renderOption={(option, state) => {
@@ -412,6 +419,7 @@ export function renderPathMorphingDecorationDropdown(
 // Solid / Gradient / Pattern as a segmented control. A mixed or custom mode
 // leaves every segment unselected.
 export function renderFillModeSegments(
+  t: InspectorTranslator,
   property: {
     label: string;
     value: FillModePresetId;
@@ -423,7 +431,7 @@ export function renderFillModeSegments(
 ) {
   const currentValue: FillModeDropdownValue = valueOverride ?? property.value;
   return (
-    <div className={css.fillModeSegments} role="radiogroup" aria-label={property.label}>
+    <div className={css.fillModeSegments} role="radiogroup" aria-label={t(property.label)}>
       {property.options.map((option) => {
         const selected = option.value === currentValue;
         return (
@@ -441,7 +449,7 @@ export function renderFillModeSegments(
               onApply(option.value);
             }}
           >
-            {option.label}
+            {t(option.label)}
           </button>
         );
       })}
@@ -450,6 +458,7 @@ export function renderFillModeSegments(
 }
 
 export function renderFillShadingDropdown(
+  t: InspectorTranslator,
   property: {
     label: string;
     value: FillShadingPresetId;
@@ -465,9 +474,9 @@ export function renderFillShadingDropdown(
   const displayLabel = fillShadingValueLabel(dropdownValue, property.options);
   return (
     <CustomDropdown
-      ariaLabel={property.label}
+      ariaLabel={t(property.label)}
       value={dropdownValue}
-      options={dropdownOptions}
+      options={localizeOptions(dropdownOptions, t)}
       disabled={!writable}
       onChange={(nextValue) => {
         if (!writable || !isSelectableFillShadingValue(nextValue)) {
@@ -475,12 +484,13 @@ export function renderFillShadingDropdown(
         }
         onApply(nextValue);
       }}
-      renderValue={() => <span className={valueClassName}>{displayLabel}</span>}
+      renderValue={() => <span className={valueClassName}>{t(displayLabel)}</span>}
     />
   );
 }
 
 export function renderFillPatternDropdown(
+  t: InspectorTranslator,
   property: {
     label: string;
     value: FillPatternPresetId;
@@ -497,9 +507,9 @@ export function renderFillPatternDropdown(
   const previewPreset = fillPatternPreviewPreset(dropdownValue);
   return (
     <CustomDropdown
-      ariaLabel={property.label}
+      ariaLabel={t(property.label)}
       value={dropdownValue}
-      options={dropdownOptions}
+      options={localizeOptions(dropdownOptions, t)}
       disabled={!writable}
       onChange={(nextValue) => {
         if (!writable || !isSelectableFillPatternValue(nextValue)) {
@@ -512,7 +522,7 @@ export function renderFillPatternDropdown(
           <span className={css.fillPatternValuePreview}>
             <FillPatternPreview preset={previewPreset} />
           </span>
-          <span className={[css.fillPatternValueLabel, valueClassName ?? ""].filter(Boolean).join(" ")}>{displayLabel}</span>
+          <span className={[css.fillPatternValueLabel, valueClassName ?? ""].filter(Boolean).join(" ")}>{t(displayLabel)}</span>
         </span>
       )}
       renderOption={(option, state) => {
@@ -535,6 +545,7 @@ export function renderFillPatternDropdown(
 }
 
 export function renderNodeShapeDropdown(
+  t: InspectorTranslator,
   property: {
     label: string;
     value: NodeShapePresetId;
@@ -553,9 +564,9 @@ export function renderNodeShapeDropdown(
   const displayLabel = nodeShapeValueLabel(dropdownValue, property.options);
   return (
     <CustomDropdown
-      ariaLabel={property.label}
+      ariaLabel={t(property.label)}
       value={dropdownValue}
-      options={dropdownOptions}
+      options={localizeOptions(dropdownOptions, t)}
       disabled={!writable}
       onChange={(nextValue) => {
         if (!writable || !isSelectableNodeShapeValue(nextValue)) {
@@ -572,12 +583,13 @@ export function renderNodeShapeDropdown(
       }}
       {...(onHoverPreviewEnd === undefined ? {} : { onOptionHoverEnd: onHoverPreviewEnd })}
       {...(onHoverPreviewLeave === undefined ? {} : { onOptionHoverLeave: onHoverPreviewLeave })}
-      renderValue={() => <span className={valueClassName}>{displayLabel}</span>}
+      renderValue={() => <span className={valueClassName}>{t(displayLabel)}</span>}
     />
   );
 }
 
 export function renderNodeFontSizeDropdown(
+  t: InspectorTranslator,
   property: {
     label: string;
     value: NodeFontSizePresetId;
@@ -594,12 +606,12 @@ export function renderNodeFontSizeDropdown(
 ) {
   const dropdownValue: NodeFontSizeDropdownValue = valueOverride ?? property.value;
   const dropdownOptions = toNodeFontSizeDropdownOptions(property.options);
-  const displayLabel = nodeFontSizeValueLabel(dropdownValue, property.options, property.customSizePt);
+  const displayLabel = nodeFontSizeValueLabel(t, dropdownValue, property.options, property.customSizePt);
   return (
     <CustomDropdown
-      ariaLabel={property.label}
+      ariaLabel={t(property.label)}
       value={dropdownValue}
-      options={dropdownOptions}
+      options={localizeOptions(dropdownOptions, t)}
       disabled={!writable}
       onChange={(nextValue) => {
         if (!writable || !isSelectableNodeFontSizeValue(nextValue)) {
@@ -632,6 +644,7 @@ export function renderNodeFontSizeDropdown(
 }
 
 export function renderShadowPresetDropdown(
+  t: InspectorTranslator,
   property: {
     label: string;
     value: ShadowPresetId;
@@ -647,9 +660,9 @@ export function renderShadowPresetDropdown(
   const displayLabel = shadowPresetValueLabel(dropdownValue, property.options);
   return (
     <CustomDropdown
-      ariaLabel={property.label}
+      ariaLabel={t(property.label)}
       value={dropdownValue}
-      options={dropdownOptions}
+      options={localizeOptions(dropdownOptions, t)}
       disabled={!writable}
       onChange={(nextValue) => {
         if (!writable || !isSelectableShadowPresetValue(nextValue)) {
@@ -657,7 +670,7 @@ export function renderShadowPresetDropdown(
         }
         onApply(nextValue);
       }}
-      renderValue={() => <span className={valueClassName}>{displayLabel}</span>}
+      renderValue={() => <span className={valueClassName}>{t(displayLabel)}</span>}
     />
   );
 }

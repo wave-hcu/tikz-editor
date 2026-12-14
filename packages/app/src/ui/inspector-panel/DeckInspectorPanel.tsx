@@ -1,3 +1,4 @@
+import { useTranslate } from "../../i18n/useLocale";
 import { deckPageDerived, deckObjectIndexKey } from "../../deck-page-derived-cache";
 import { requestedDeckStep } from "../../root-key";
 import { useCallback, useEffect, useMemo, useRef, useState, type JSX, type PointerEvent as ReactPointerEvent } from "react";
@@ -50,6 +51,7 @@ import { deckCropMatches, startDeckCrop, stopDeckCrop, useDeckCropStore } from "
  * commit one recorded action computed against that frozen base.
  */
 export function DeckInspectorPanel(): JSX.Element {
+  const t = useTranslate();
   const [replacementError, setReplacementError] = useState<{ documentId: string; objectId: string | null; message: string } | null>(null);
   const replacing = useRef(false);
   const dispatch = useEditorStore((s) => s.dispatch);
@@ -275,7 +277,7 @@ export function DeckInspectorPanel(): JSX.Element {
     return (
       <SidePanel className={css.panel ?? ""}>
         <SidePanel.Content>
-          <p className={css.hint}>Select a slide object to inspect it.</p>
+          <p className={css.hint}>{t("Select a slide object to inspect it.")}</p>
         </SidePanel.Content>
       </SidePanel>
     );
@@ -316,7 +318,7 @@ export function DeckInspectorPanel(): JSX.Element {
   const fieldList = (
     <fieldset disabled={frameFieldsDisabled} className={css.deckFields}>
       {rendered == null || rendered.fields.length === 0 ? (
-        <p className={css.hint}>This object has no editable properties yet.</p>
+        <p className={css.hint}>{t("This object has no editable properties yet.")}</p>
       ) : (
         rendered.fields.map((field) => (
           <DeckField
@@ -335,11 +337,11 @@ export function DeckInspectorPanel(): JSX.Element {
   const shownField = (field: DeckInspectorField): DeckInspectorField =>
     field.id === "crop-image" && field.kind === "button" && cropping ? { ...field, label: "Done" } : field;
   const replacementAlert = replacementError?.documentId === activeDocumentId && replacementError.objectId === objectId
-    ? <p role="alert" className={css.deckReadOnlyReason}>{replacementError.message}</p> : null;
+    ? <p role="alert" className={css.deckReadOnlyReason}>{t(replacementError.message)}</p> : null;
   if (rendered?.target === "object" && rendered.sections) {
     return (
       <SidePanel className={css.panel ?? ""}>
-        <SidePanel.Header>{rendered.title}</SidePanel.Header>
+        <SidePanel.Header>{t(rendered.title)}</SidePanel.Header>
         <SidePanel.Content className={css.content ?? ""}>
           <fieldset disabled={frameFieldsDisabled} className={css.deckFieldset}>
             {rendered.sections.map((section) => (
@@ -347,9 +349,9 @@ export function DeckInspectorPanel(): JSX.Element {
                 {section.title ? (
                   <SidePanel.SectionHeader accessory={section.action ? (
                     <button type="button" className={css.moreOptionsToggle} onClick={() => { if (section.action) runCommand(section.action.command); }}>
-                      {section.action.label}
+                      {t(section.action.label)}
                     </button>
-                  ) : null}>{section.title}</SidePanel.SectionHeader>
+                  ) : null}>{t(section.title)}</SidePanel.SectionHeader>
                 ) : null}
                 <SidePanel.SectionBody className={css.deckFields ?? ""}>
                   {section.fields.map((field) => (
@@ -373,10 +375,10 @@ export function DeckInspectorPanel(): JSX.Element {
   if (rendered?.target === "object") {
     return (
       <SidePanel className={css.panel ?? ""}>
-        <SidePanel.Header>{rendered.title}</SidePanel.Header>
+        <SidePanel.Header>{t(rendered.title)}</SidePanel.Header>
         <SidePanel.Content className={css.content ?? ""}>
           <SidePanel.Section>
-            <SidePanel.SectionBody>{fieldList}{replacementError?.documentId === activeDocumentId && replacementError.objectId === objectId ? <p role="alert" className={css.deckReadOnlyReason}>{replacementError.message}</p> : null}</SidePanel.SectionBody>
+            <SidePanel.SectionBody>{fieldList}{replacementError?.documentId === activeDocumentId && replacementError.objectId === objectId ? <p role="alert" className={css.deckReadOnlyReason}>{t(replacementError.message)}</p> : null}</SidePanel.SectionBody>
           </SidePanel.Section>
         </SidePanel.Content>
       </SidePanel>
@@ -388,7 +390,7 @@ export function DeckInspectorPanel(): JSX.Element {
       <SidePanel.Content className={css.content ?? ""}>
         {rendered ? <div className={css.deckScope}>
           <DeckScopeHeader
-            title={poster ? "Poster" : frameSummary ? `Slide ${frameSummary.frameIndex + 1}` : "Slide"}
+            title={poster ? t("Poster") : frameSummary ? t("Slide {number}", { number: frameSummary.frameIndex + 1 }) : t("Slide")}
             detail={frameSummary?.title ?? null}
           />
           <SidePanel.Section>
@@ -400,7 +402,7 @@ export function DeckInspectorPanel(): JSX.Element {
         </div> : null}
         {documentModel ? (
           <div className={css.deckScope} data-inspector-panel>
-            <DeckScopeHeader title={poster ? "Document" : "Presentation"} />
+            <DeckScopeHeader title={t(poster ? "Document" : "Presentation")} />
             <DeckDocumentSections model={documentModel} onCommit={commit} onApplyTheme={applyTheme} onCommand={runCommand} />
           </div>
         ) : null}

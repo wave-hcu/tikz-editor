@@ -1,3 +1,4 @@
+import { useTranslate } from "../../i18n/useLocale";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type JSX, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -44,6 +45,7 @@ export function ThemeGalleryPopover(props: {
   onApply: (entry: BeamerThemeCatalogEntry) => void;
   onClose: () => void;
 }): JSX.Element {
+  const t = useTranslate();
   const { anchor, currentThemeId, onApply, onClose } = props;
   const source = useEditorStore((s) => s.source);
   const snapshot = useEditorStore((s) => s.snapshot);
@@ -200,7 +202,7 @@ export function ThemeGalleryPopover(props: {
       ref={rootRef}
       className={css.popover}
       role="dialog"
-      aria-label="Themes"
+      aria-label={t("Themes")}
       style={{
         ...(position ? { left: position.left, top: position.top, width: position.width, maxHeight: position.maxHeight } : { visibility: "hidden" }),
         ...(slideAspect ? { "--slide-aspect": slideAspect } : {}),
@@ -209,12 +211,12 @@ export function ThemeGalleryPopover(props: {
       onPointerLeave={() => { setPreviewed(null); }}
     >
       <div className={css.header}>
-        <span className={css.title}>Themes</span>
+        <span className={css.title}>{t("Themes")}</span>
       </div>
       <div className={css.scroll}>
         {GROUPS.map((group) => (
           <section key={group.id} className={css.group}>
-            <h3 className={css.groupTitle}>{group.label}</h3>
+            <h3 className={css.groupTitle}>{t(group.label)}</h3>
             <div className={css.grid}>
               {BEAMER_PRESENTATION_THEMES.filter((entry) => entry.group === group.id).map((entry) => {
                 const main = titleFrame ?? currentFrame;

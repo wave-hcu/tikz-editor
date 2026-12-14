@@ -1,3 +1,4 @@
+import type { InspectorTranslator } from "./localize-options";
 import { requireArrayValue } from "@tikz-editor/core/utils/collections";
 import { formatNumber } from "@tikz-editor/core/edit/format";
 import {
@@ -1422,19 +1423,20 @@ export function toNodeFontSizeDropdownOptions(
 }
 
 export function nodeFontSizeValueLabel(
+  t: InspectorTranslator,
   value: NodeFontSizeDropdownValue,
   options: ReadonlyArray<{ value: Exclude<NodeFontSizePresetId, "custom">; label: string }>,
   customSizePt: number | null
 ): string {
   if (value === NODE_FONT_SIZE_MIXED_OPTION_VALUE) {
-    return "Mixed";
+    return t("Mixed");
   }
   if (value === "custom") {
     return customSizePt !== null && Number.isFinite(customSizePt) && customSizePt > 0
-      ? `Custom (${formatNumber(customSizePt)}pt)`
-      : "Custom";
+      ? t("Custom ({size}pt)", { size: formatNumber(customSizePt) })
+      : t("Custom");
   }
-  return options.find((option) => option.value === value)?.label ?? "Custom";
+  return t(options.find((option) => option.value === value)?.label ?? "Custom");
 }
 
 export function nodeFontSizePresetPtLabel(value: Exclude<NodeFontSizePresetId, "custom">): string {

@@ -1,3 +1,4 @@
+import { useTranslate } from "../../i18n/useLocale";
 import { useRef, useState, type JSX } from "react";
 import { Actions } from "flexlayout-react";
 import type {
@@ -58,26 +59,27 @@ export function DeckSlideInfoSection(props: {
   /** A one-frame poster: no section, steps or notes, only what the preview leaves out. */
   poster?: boolean;
 }): JSX.Element | null {
+  const t = useTranslate();
   const { context, stepCount, poster } = props;
   if (poster && context.issues.length === 0) return null;
   // Speaker notes have a panel in the desktop dock only.
   const notesPanel = getDockLayoutHandle() != null;
   return (
     <SidePanel.Section collapseId="deck-inspector:slide-info">
-      <SidePanel.SectionHeader>Info</SidePanel.SectionHeader>
+      <SidePanel.SectionHeader>{t("Info")}</SidePanel.SectionHeader>
       <SidePanel.SectionBody>
         <div className={css.deckFields}>
           {poster ? null : <>
-            <InfoRow label="Section" value={context.section ?? "None"} dim={context.section == null} />
+            <InfoRow label="Section" value={context.section ?? t("None")} dim={context.section == null} />
             {context.subsection != null ? <InfoRow label="Subsection" value={context.subsection} /> : null}
             <InfoRow
               label="Steps"
-              value={stepCount === 1 ? "1 step" : `${stepCount} steps`}
+              value={t(stepCount === 1 ? "{count} step" : "{count} steps", { count: stepCount })}
               action={{ label: "Overlays", run: () => { revealDockPanel("builds"); } }}
             />
             <InfoRow
               label="Notes"
-              value={context.noteCount === 0 ? "None" : context.noteCount === 1 ? "1 note" : `${context.noteCount} notes`}
+              value={context.noteCount === 0 ? t("None") : t(context.noteCount === 1 ? "{count} note" : "{count} notes", { count: context.noteCount })}
               dim={context.noteCount === 0}
               action={notesPanel ? { label: "Notes", run: () => { revealDockPanel("notes"); } } : undefined}
             />
@@ -85,7 +87,7 @@ export function DeckSlideInfoSection(props: {
           {context.issues.length > 0 ? (
             <ul className={css.deckIssues}>
               {context.issues.map((issue) => (
-                <li key={issue.message} className={css.deckIssue}>{issue.message}</li>
+                <li key={issue.message} className={css.deckIssue}>{t(issue.message)}</li>
               ))}
             </ul>
           ) : null}
@@ -101,15 +103,16 @@ function InfoRow(props: {
   dim?: boolean;
   action?: { label: string; run: () => void } | undefined;
 }): JSX.Element {
+  const t = useTranslate();
   const { label, value, dim, action } = props;
   return (
     <div className={css.property}>
-      <div className={css.propertyLabel}>{label}</div>
+      <div className={css.propertyLabel}>{t(label)}</div>
       <div className={css.deckInfoValue}>
         <span className={dim ? `${css.deckInfoText} ${css.deckInfoTextDim}` : css.deckInfoText} title={value}>{value}</span>
         {action ? (
           <button type="button" className={css.deckInfoLink} onClick={action.run}>
-            {action.label}
+            {t(action.label)}
           </button>
         ) : null}
       </div>
@@ -127,6 +130,7 @@ const GROUP_LABELS: Record<BeamerThemeGroup, string> = {
 };
 
 function ThemeCard(props: { card: DeckThemeCard; onApplyTheme: (entry: BeamerThemeCatalogEntry) => void }): JSX.Element {
+  const t = useTranslate();
   const { card, onApplyTheme } = props;
   const changeRef = useRef<HTMLButtonElement>(null);
   const [galleryOpen, setGalleryOpen] = useState(false);
@@ -148,8 +152,8 @@ function ThemeCard(props: { card: DeckThemeCard; onApplyTheme: (entry: BeamerThe
           <div className={css.deckThemeName}>{card.name}</div>
           <div className={css.deckThemeMeta}>
             {card.supported
-              ? [card.local ? "Local theme" : card.group ? GROUP_LABELS[card.group] : null, components || null].filter(Boolean).join(" — ")
-              : "Not previewed: the preview uses Beamer's default look."}
+              ? [card.local ? t("Local theme") : card.group ? t(GROUP_LABELS[card.group]) : null, components || null].filter(Boolean).join(" — ")
+              : t("Not previewed: the preview uses Beamer's default look.")}
           </div>
         </div>
         <button
@@ -159,11 +163,9 @@ function ThemeCard(props: { card: DeckThemeCard; onApplyTheme: (entry: BeamerThe
           aria-haspopup="dialog"
           aria-expanded={galleryOpen}
           disabled={card.readOnly != null}
-          title={card.readOnly?.reason}
+          title={card.readOnly?.reason ? t(card.readOnly.reason) : undefined}
           onClick={() => { setGalleryOpen((open) => !open); }}
-        >
-          Change…
-        </button>
+        >{t("Change…")}</button>
       </div>
       {galleryOpen && changeRef.current ? (
         <ThemeGalleryPopover
@@ -183,6 +185,7 @@ export function DeckDocumentSections(props: {
   onApplyTheme: (entry: BeamerThemeCatalogEntry) => void;
   onCommand: (command: DeckInspectorCommand) => void;
 }): JSX.Element {
+  const t = useTranslate();
   const { model, onCommit, onApplyTheme, onCommand } = props;
   const [advancedOpen, setAdvancedOpen] = useState(false);
   // One blocker (a grouped \usetheme, say) disables many fields; its reason
@@ -212,12 +215,10 @@ export function DeckDocumentSections(props: {
               aria-expanded={advancedOpen}
               onClick={() => { setAdvancedOpen((open) => !open); }}
             >
-              {advancedOpen ? "Show Less" : "Show More"}
+              {t(advancedOpen ? "Show Less" : "Show More")}
             </button>
           }
-        >
-          Theme
-        </SidePanel.SectionHeader>
+        >{t("Theme")}</SidePanel.SectionHeader>
         <SidePanel.SectionBody>
           <ThemeCard card={model.theme} onApplyTheme={onApplyTheme} />
           {model.theme.readOnly && firstNote(model.theme.readOnly) ? (
@@ -228,16 +229,16 @@ export function DeckDocumentSections(props: {
         </SidePanel.SectionBody>
       </SidePanel.Section>
       <SidePanel.Section collapseId="deck-inspector:colors">
-        <SidePanel.SectionHeader>Colors</SidePanel.SectionHeader>
+        <SidePanel.SectionHeader>{t("Colors")}</SidePanel.SectionHeader>
         <SidePanel.SectionBody>{fields(model.colors)}</SidePanel.SectionBody>
       </SidePanel.Section>
       <SidePanel.Section collapseId="deck-inspector:page">
-        <SidePanel.SectionHeader>Page</SidePanel.SectionHeader>
+        <SidePanel.SectionHeader>{t("Page")}</SidePanel.SectionHeader>
         <SidePanel.SectionBody>{fields(model.page)}</SidePanel.SectionBody>
       </SidePanel.Section>
       {model.headerFooter.length > 0 ? (
         <SidePanel.Section collapseId="deck-inspector:header-footer">
-          <SidePanel.SectionHeader>Header &amp; Footer</SidePanel.SectionHeader>
+          <SidePanel.SectionHeader>{t("Header & Footer")}</SidePanel.SectionHeader>
           <SidePanel.SectionBody>
             <div className={css.deckFallbackFields}>{fields(model.headerFooter)}</div>
           </SidePanel.SectionBody>

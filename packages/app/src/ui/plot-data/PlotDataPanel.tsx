@@ -1,3 +1,4 @@
+import { useTranslate } from "../../i18n/useLocale";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type JSX, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { readPlotDataGrid, type PlotDataChange } from "@tikz-editor/core/edit/pgfplots/plot-data";
 import { findAxisStatement } from "@tikz-editor/core/ast/walk";
@@ -38,6 +39,7 @@ export function parsePastedBlock(text: string): string[][] {
 }
 
 export function PlotDataPanel(props: { plotId: string; onClose: () => void }): JSX.Element {
+  const t = useTranslate();
   const { source, parseOptions, editContext } = usePlotDataContext();
   const dispatch = useEditorStore((s) => s.dispatch);
   const [plotId, setPlotId] = useState(props.plotId);
@@ -190,7 +192,7 @@ export function PlotDataPanel(props: { plotId: string; onClose: () => void }): J
         onMouseDown={(event) => { if (draft !== null && !isActive) commit(); setActive({ row, column }); if (!isActive) { event.preventDefault(); focusGrid(); } }}
         onDoubleClick={() => { startEditing(); }}>
         {isActive && draft !== null ? (
-          <input ref={editorRef} className={css.cellEditor} value={draft} aria-label={`${row < 0 ? "Column name" : columns[column]?.label ?? ""} ${row < 0 ? "" : String(row + 1)}`.trim()} spellCheck={false}
+          <input ref={editorRef} className={css.cellEditor} value={draft} aria-label={`${row < 0 ? t("Column name") : columns[column]?.label ?? ""} ${row < 0 ? "" : String(row + 1)}`.trim()} spellCheck={false}
             onChange={(event) => { setDraft(event.target.value); }} onKeyDown={onEditorKeyDown} onBlur={() => { commit(); }} />
         ) : <span className={css.cellText}>{text}</span>}
       </div>
@@ -200,16 +202,16 @@ export function PlotDataPanel(props: { plotId: string; onClose: () => void }): J
 
   return (
     <Modal variant="panel" onClose={props.onClose} labelledBy="plot-data-title" dataTestId="plot-data-panel" draggable resizable closeOnEscape={false} initialWidth={380} initialHeight={420} className={css.panel ?? ""}>
-      <Modal.Header title="Data" titleId="plot-data-title" draggable showCloseButton onClose={props.onClose} closeAriaLabel="Close data panel"
+      <Modal.Header title={t("Data")} titleId="plot-data-title" draggable showCloseButton onClose={props.onClose} closeAriaLabel="Close data panel"
         trailing={plots.length > 1 ? (
           <div className={css.plotPicker}>
-            <CustomDropdown ariaLabel="Plot" value={plotId} options={plots} onChange={(next) => { setPlotId(next); setActive({ row: 0, column: 0 }); setDraft(null); dispatch({ type: "SELECT", id: next, additive: false }); }} />
+            <CustomDropdown ariaLabel={t("Plot")} value={plotId} options={plots} onChange={(next) => { setPlotId(next); setActive({ row: 0, column: 0 }); setDraft(null); dispatch({ type: "SELECT", id: next, additive: false }); }} />
           </div>
         ) : undefined} />
       <Modal.Body padding="none" scroll={false} className={css.body ?? ""}>
-        {note ? <div className={grid.kind === "table" ? css.note : css.notice}>{note}</div> : null}
+        {note ? <div className={grid.kind === "table" ? css.note : css.notice}>{t(note)}</div> : null}
         {columns.length > 0 ? (
-          <div ref={scrollRef} className={css.scroll} role="grid" aria-label="Plot data" aria-rowcount={rows.length + 1} tabIndex={0}
+          <div ref={scrollRef} className={css.scroll} role="grid" aria-label={t("Plot data")} aria-rowcount={rows.length + 1} tabIndex={0}
             onKeyDown={onGridKeyDown} onPaste={onPaste} onScroll={(event) => { setScrollTop(event.currentTarget.scrollTop); }}>
             <div className={css.headerRow} role="row" style={{ gridTemplateColumns: template }}>
               <div className={css.rowNumber} />
@@ -231,12 +233,12 @@ export function PlotDataPanel(props: { plotId: string; onClose: () => void }): J
       </Modal.Body>
       <Modal.Footer align="between">
         <span className={message ? css.error : css.status} role={message ? "alert" : undefined}>
-          {message ?? (columns.length > 0 ? `${String(rows.length)} row${rows.length === 1 ? "" : "s"}` : "")}
+          {message ? t(message) : columns.length > 0 ? t(rows.length === 1 ? "{count} row" : "{count} rows", { count: rows.length }) : ""}
         </span>
         {editable ? (
           <span className={css.actions}>
-            <Modal.SecondaryButton onClick={insertRow}>Add Row</Modal.SecondaryButton>
-            <Modal.SecondaryButton onClick={deleteRow} disabled={active.row < 0 || rows.length <= 1}>Delete Row</Modal.SecondaryButton>
+            <Modal.SecondaryButton onClick={insertRow}>{t("Add Row")}</Modal.SecondaryButton>
+            <Modal.SecondaryButton onClick={deleteRow} disabled={active.row < 0 || rows.length <= 1}>{t("Delete Row")}</Modal.SecondaryButton>
           </span>
         ) : null}
       </Modal.Footer>

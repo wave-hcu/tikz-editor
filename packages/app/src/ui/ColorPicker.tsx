@@ -1,5 +1,6 @@
+import { useTranslate } from "../i18n/useLocale";
 import { requireArrayValue } from "@tikz-editor/core/utils/collections";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { hexToRgb, rgbToHex } from "@tikz-editor/core/utils/color-convert";
 import { clamp01 } from "@tikz-editor/core/utils/math";
 import { rgbToXcolorExpression, type RgbColor, type RgbToXcolorMode } from "xcolor-rgb-convert";
@@ -81,6 +82,7 @@ export function ColorPickerField({
   onReset,
   onChange
 }: ColorPickerProps) {
+  const t = useTranslate();
   const [open, setOpen] = useState(false);
   const [popoverPlacement, setPopoverPlacement] = useState<PopoverPlacement>("down");
   const [popoverHorizontalPlacement, setPopoverHorizontalPlacement] = useState<PopoverHorizontalPlacement>("start");
@@ -244,7 +246,7 @@ export function ColorPickerField({
           >
             {glyph ? "Aa" : null}
           </span>
-          {swatchOnly ? null : <span className={[css.triggerLabel, triggerLabelClassName ?? ""].filter(Boolean).join(" ")}>{displayLabel}</span>}
+          {swatchOnly ? null : <span className={[css.triggerLabel, triggerLabelClassName ?? ""].filter(Boolean).join(" ")}>{mixed ? t("mixed") : displayLabel === "none" ? t("none") : displayLabel}</span>}
         </span>
         <span className={css.triggerCaret} aria-hidden="true">
           <svg className={css.triggerCaretIcon} viewBox="0 0 10 14" focusable="false">
@@ -303,6 +305,7 @@ export function ColorPicker({
   commitOnRelease = false,
   onChange
 }: ColorPickerProps) {
+  const t = useTranslate();
   const colorPickerAccuracy = useSettingsStore((s) => s.settings.colorPicker.accuracy);
   const normalizedSyntaxValue = normalizeColorToken(syntaxValue);
   const normalizedValue = normalizeColorToken(value);
@@ -433,10 +436,7 @@ export function ColorPicker({
     : composeToneColor(activeBaseColor, toneState.position);
   const showBrightnessScrubber = mixed || (driverValue != null && driverValue !== "none");
   const showCenterLabel = !grayscaleMode;
-  const customIdPrefix = useMemo(
-    () => ariaLabel.trim().toLowerCase().replace(/[^a-z0-9_-]+/giu, "-"),
-    [ariaLabel]
-  );
+  const customIdPrefix = useId();
 
   function applyColor(nextColor: string, mode: RgbToXcolorMode = "release"): void {
     if (disabled) {
@@ -766,7 +766,7 @@ export function ColorPicker({
 
   return (
     <div className={[css.root, disabled ? css.rootDisabled : ""].filter(Boolean).join(" ")}>
-      <div className={css.tabRow} role="tablist" aria-label={`${ariaLabel} picker tabs`}>
+      <div className={css.tabRow} role="tablist" aria-label={t("{field} picker tabs", { field: ariaLabel })}>
         <button
           type="button"
           role="tab"
@@ -775,7 +775,7 @@ export function ColorPicker({
           onClick={() => { setTab("standard"); }}
           disabled={disabled}
         >
-          Standard
+          {t("Standard")}
         </button>
         <button
           type="button"
@@ -785,7 +785,7 @@ export function ColorPicker({
           onClick={() => { setTab("custom"); }}
           disabled={disabled}
         >
-          Custom
+          {t("Custom")}
         </button>
       </div>
 
@@ -851,7 +851,7 @@ export function ColorPicker({
                 ref={brightnessTrackRef}
                 className={[css.brightnessTrack, disabled ? css.brightnessTrackDisabled : ""].filter(Boolean).join(" ")}
                 role="slider"
-                aria-label={`${ariaLabel} brightness`}
+                aria-label={t("{field} brightness", { field: ariaLabel })}
                 aria-orientation="horizontal"
                 aria-valuemin={TONE_MIN}
                 aria-valuemax={TONE_MAX}
@@ -874,12 +874,12 @@ export function ColorPicker({
                 />
               </div>
               <div className={css.brightnessLabels} aria-hidden="true">
-                <span className={[css.brightnessBaseLabel, css.brightnessEdgeLabel].join(" ")}>black</span>
+                <span className={[css.brightnessBaseLabel, css.brightnessEdgeLabel].join(" ")}>{t("black")}</span>
                 <span className={[css.brightnessBaseLabel, css.brightnessCenterLabel].join(" ")}>
                   {showCenterLabel ? activeBaseColor : ""}
                 </span>
                 <span className={[css.brightnessBaseLabel, css.brightnessEdgeLabel, css.brightnessEdgeLabelRight].join(" ")}>
-                  white
+                  {t("white")}
                 </span>
               </div>
             </div>
@@ -892,7 +892,7 @@ export function ColorPicker({
               ref={customHueTrackRef}
               className={[css.customHueTrack, disabled ? css.customHueTrackDisabled : ""].filter(Boolean).join(" ")}
               role="slider"
-              aria-label={`${ariaLabel} hue`}
+              aria-label={t("{field} hue", { field: ariaLabel })}
               aria-orientation="horizontal"
               aria-valuemin={0}
               aria-valuemax={360}
@@ -910,7 +910,7 @@ export function ColorPicker({
               ref={customShadeAreaRef}
               className={[css.customShadeArea, disabled ? css.customShadeAreaDisabled : ""].filter(Boolean).join(" ")}
               role="slider"
-              aria-label={`${ariaLabel} saturation and value`}
+              aria-label={t("{field} saturation and value", { field: ariaLabel })}
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={Math.round(customHsv.v * 100)}
@@ -965,7 +965,7 @@ export function ColorPicker({
 
           <div className={css.customField}>
             <label className={css.customLabel} htmlFor={`${customIdPrefix}-custom-text`}>
-              Color Input
+              {t("Color Input")}
             </label>
             <div className={css.customTextInputWrap}>
               <RenderedTooltip content={customInputError ?? undefined}>

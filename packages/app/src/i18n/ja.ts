@@ -1,5 +1,8 @@
+import { japaneseInspector } from "./ja-inspector";
+
 // Keys are the editor's English UI strings. Only application-owned labels belong here.
 export const japanese: Readonly<Partial<Record<string, string>>> = {
+  ...japaneseInspector,
   "File": "ファイル",
   "New": "新規作成",
   "New Beamer Presentation": "新規 Beamer プレゼンテーション",

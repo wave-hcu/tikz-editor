@@ -1,3 +1,4 @@
+import { useTranslate } from "../../i18n/useLocale";
 import { useId, useMemo, useRef, useState, type JSX } from "react";
 import { isExplicitBeamerBuildSpec } from "@tikz-editor/core/beamer/index";
 import type { SessionSnapshot } from "../../compute";
@@ -12,6 +13,7 @@ import css from "./InspectorPanel.module.css";
  * under, which is edited in the Overlays panel.
  */
 export function ShapeOverlaySection(props: { elementId: string; source: string; snapshot: SessionSnapshot }): JSX.Element | null {
+  const t = useTranslate();
   const { elementId, source, snapshot } = props;
   const activeRootId = useEditorStore((s) => s.activeRootId);
   const beamer = useEditorStore((s) => s.documentKind === "beamer");
@@ -21,14 +23,14 @@ export function ShapeOverlaySection(props: { elementId: string; source: string; 
   const owner = rule.target.canSet ? null : rule.target.row;
   return (
     <SidePanel.Section collapseId="inspector:shape-overlay">
-      <SidePanel.SectionHeader>Overlay</SidePanel.SectionHeader>
+      <SidePanel.SectionHeader>{t("Overlay")}</SidePanel.SectionHeader>
       <SidePanel.SectionBody>
         {owner ? (
           <div className={css.property}>
-            <span className={css.propertyLabel}>Steps</span>
+            <span className={css.propertyLabel}>{t("Steps")}</span>
             <button type="button" className={css.moreOptionsToggle} title={owner.label}
               onClick={() => { revealOverlayRow(rule.frameId, owner); }}>
-              {owner.kind === "pause" ? "After a pause" : owner.spec ? `${owner.spec.source.value} · shared` : "Shared rule"}
+              {owner.kind === "pause" ? t("After a pause") : owner.spec ? t("{spec} · shared", { spec: owner.spec.source.value }) : t("Shared rule")}
             </button>
           </div>
         ) : <StepsField key={`${elementId}:${rule.ownSpec ?? ""}:${source.length}`} rule={rule} elementId={elementId} />}
@@ -38,6 +40,7 @@ export function ShapeOverlaySection(props: { elementId: string; source: string; 
 }
 
 function StepsField({ rule, elementId }: { rule: ShapeOverlayRule; elementId: string }): JSX.Element {
+  const t = useTranslate();
   const value = rule.ownSpec ?? "";
   const [draft, setDraft] = useState(value);
   const id = useId();
@@ -51,8 +54,8 @@ function StepsField({ rule, elementId }: { rule: ShapeOverlayRule; elementId: st
   };
   return (
     <div className={css.property}>
-      <label className={css.propertyLabel} htmlFor={id}>Steps</label>
-      <input id={id} className={css.textInput} aria-label="Overlay steps" value={draft} placeholder="All" aria-invalid={!valid} spellCheck={false}
+      <label className={css.propertyLabel} htmlFor={id}>{t("Steps")}</label>
+      <input id={id} className={css.textInput} aria-label={t("Overlay steps")} value={draft} placeholder={t("All")} aria-invalid={!valid} spellCheck={false}
         onChange={(event) => { setDraft(event.target.value); }}
         onBlur={() => { if (!skipBlur.current) commit(); skipBlur.current = false; }}
         onKeyDown={(event) => {

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { gotoApp, openMenuCommand, resetStorageBeforeNavigation } from "./helpers";
+import { clickTextHitRegionByTargetId, gotoApp, openMenuCommand, readSource, resetStorageBeforeNavigation, setSource, waitForHitRegions } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await resetStorageBeforeNavigation(page);
@@ -60,6 +60,18 @@ test("settings persist across reload and formatter line length is clamped", asyn
 
 test.describe("Japanese interface", () => {
   test.use({ locale: "ja-JP" });
+
+  test("edits a shape through its Japanese inspector option", async ({ page }) => {
+    await gotoApp(page);
+    await setSource(page, String.raw`\begin{tikzpicture}\node[draw,rectangle] {Title};\end{tikzpicture}`);
+    await waitForHitRegions(page, 1);
+    await clickTextHitRegionByTargetId(page, "path:0");
+    const shape = page.getByRole("button", { name: "図形", exact: true }).filter({ hasText: "長方形" });
+    await shape.click();
+    await page.getByRole("option", { name: "楕円", exact: true }).click();
+    await expect.poll(() => readSource(page)).toMatch(/\bellipse\b/u);
+    expect(await readSource(page)).toContain("{Title}");
+  });
 
   test("follows the system language and remembers a manual override", async ({ page }) => {
     await gotoApp(page);

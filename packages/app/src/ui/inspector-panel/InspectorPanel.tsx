@@ -1,3 +1,5 @@
+import { useTranslate } from "../../i18n/useLocale";
+import { localizeOptions } from "./localize-options";
 import type { EditAction } from "@tikz-editor/core/edit/actions";
 import {
 RiAlignCenter,
@@ -113,6 +115,7 @@ type NumberLabelScrubBinding = {
 };
 
 export function InspectorPanel() {
+  const t = useTranslate();
   const selectedIds = useEditorStore((s) => s.selectedElementIds);
   const dispatch = useEditorStore((s) => s.dispatch);
   const toolMode = useEditorStore((s) => s.toolMode);
@@ -274,16 +277,16 @@ export function InspectorPanel() {
       <input
         className={withValueProvenanceClass(css.textInput, provenance)}
         type="text"
-        aria-label={property.label}
+        aria-label={t(property.label)}
         value={property.value}
-        placeholder={property.placeholder}
+        placeholder={property.placeholder ? t(property.placeholder) : undefined}
         disabled={!writable}
         onChange={(event) => { applySetProperty(property.write, event.currentTarget.value); }}
       />
     );
     return (
       <div className={css.fieldContents}>
-        <div className={css.propertyLabel}>{property.label}</div>
+        <div className={css.propertyLabel}>{t(property.label)}</div>
         <div className={css.controlRow}>
           {maybeWrapWithProvenanceTooltip(provenance, textInput, true)}
         </div>
@@ -574,9 +577,9 @@ export function InspectorPanel() {
       return null;
     }
     if (provenance.kind === "default") {
-      return "TikZ default";
+      return t("TikZ default");
     }
-    return <>set by <code>{provenance.sourceLabel}</code></>;
+    return <>{t("Set by")} <code>{provenance.sourceLabel}</code></>;
   }
 
   function maybeWrapWithProvenanceTooltip(
@@ -860,6 +863,11 @@ export function InspectorPanel() {
     });
   }
 
+  function numberLabel(label: string): string {
+    const prefix = "Rotate around ";
+    return label.startsWith(prefix) ? t("Rotate around {pivot}", { pivot: label.slice(prefix.length) }) : t(label);
+  }
+
   function renderScrubbableNumberLabel(
     label: string,
     binding: NumberLabelScrubBinding,
@@ -872,10 +880,10 @@ export function InspectorPanel() {
     return (
       <div
         className={className}
-        title={title}
+        title={title ? numberLabel(title) : undefined}
         onPointerDown={(event) => { beginNumberLabelScrub(event, binding); }}
       >
-        {label}
+        {numberLabel(label)}
       </div>
     );
   }
@@ -921,13 +929,13 @@ export function InspectorPanel() {
     const input = (
       <input
         className={withValueProvenanceClass(css.numberInput, valueProvenance)}
-        aria-label={property.label}
+        aria-label={numberLabel(property.label)}
         type="number"
         step={property.step}
         min={property.min}
         max={property.max}
         value={draftValue ?? formatNumber(property.value)}
-        placeholder={property.defaultValue != null ? "Default" : undefined}
+        placeholder={property.defaultValue != null ? t("Default") : undefined}
         disabled={!writable}
         onFocus={(event) => { handleScalarInputFocus(event, draftKey, property, provenance); }}
         onChange={(event) => {
@@ -996,13 +1004,13 @@ export function InspectorPanel() {
     const input = (
       <input
         className={withValueProvenanceClass(css.numberInput, valueProvenance)}
-        aria-label={property.label}
+        aria-label={numberLabel(property.label)}
         type="number"
         step={property.step}
         min={property.min}
         max={property.max}
         value={draftValue ?? (property.mixed ? "" : formatNumber(property.value))}
-        placeholder={property.mixed ? "Mixed" : property.defaultValue != null ? "Default" : undefined}
+        placeholder={property.mixed ? t("Mixed") : property.defaultValue != null ? t("Default") : undefined}
         disabled={!writable}
         onFocus={(event) => { handleScalarInputFocus(event, draftKey, property, provenance); }}
         onChange={(event) => {
@@ -1075,11 +1083,11 @@ export function InspectorPanel() {
     const input = (
       <input
         className={withValueProvenanceClass(css.numberInput, valueProvenance)}
-        aria-label={property.label}
+        aria-label={t(property.label)}
         type="number"
         step={property.step}
         value={draftValue ?? formatNumber(property.value)}
-        placeholder={property.defaultValue != null ? "Default" : undefined}
+        placeholder={property.defaultValue != null ? t("Default") : undefined}
         disabled={!writable}
         onFocus={(event) => { handleScalarInputFocus(event, draftKey, property, provenance); }}
         onChange={(event) => {
@@ -1131,7 +1139,7 @@ export function InspectorPanel() {
         <span className={css.unitLabel}>{property.unit}</span>
       </div>,
       <>
-        {property.note ? <div className={css.propertyNote}>{property.note}</div> : null}
+        {property.note ? <div className={css.propertyNote}>{t(property.note)}</div> : null}
         {renderReadOnlyReasonNote(readOnlyReason)}
       </>
     );
@@ -1151,11 +1159,11 @@ export function InspectorPanel() {
     const input = (
       <input
         className={withValueProvenanceClass(css.numberInput, valueProvenance)}
-        aria-label={property.label}
+        aria-label={t(property.label)}
         type="number"
         step={property.step}
         value={draftValue ?? (property.mixed ? "" : formatNumber(property.value))}
-        placeholder={property.mixed ? "Mixed" : property.defaultValue != null ? "Default" : undefined}
+        placeholder={property.mixed ? t("Mixed") : property.defaultValue != null ? t("Default") : undefined}
         disabled={!writable}
         onFocus={(event) => { handleScalarInputFocus(event, draftKey, property, provenance); }}
         onChange={(event) => {
@@ -1207,7 +1215,7 @@ export function InspectorPanel() {
         <span className={css.unitLabel}>{property.unit}</span>
       </div>,
       <>
-        {property.note ? <div className={css.propertyNote}>{property.note}</div> : null}
+        {property.note ? <div className={css.propertyNote}>{t(property.note)}</div> : null}
         {renderReadOnlyReasonNote(property.readOnlyReason)}
       </>
     );
@@ -1230,11 +1238,11 @@ export function InspectorPanel() {
     const input = (
       <input
         className={withValueProvenanceClass(css.numberInput, provenance)}
-        aria-label={property.label}
+        aria-label={t(property.label)}
         type="number"
         step={property.step}
         value={inputValue}
-        placeholder="Unset"
+        placeholder={t("Unset")}
         disabled={!writable}
         onChange={(event) => {
           const raw = event.currentTarget.value;
@@ -1274,13 +1282,13 @@ export function InspectorPanel() {
     );
     return arrangeScalarField(
       compact,
-      <div className={compact ? css.fieldCaption : css.propertyLabel} title={compact ? property.label : undefined}>{compact ? (caption ?? property.label) : property.label}</div>,
+      <div className={compact ? css.fieldCaption : css.propertyLabel} title={compact ? t(property.label) : undefined}>{t(compact ? (caption ?? property.label) : property.label)}</div>,
       <div className={css.controlRow}>
         {maybeWrapWithProvenanceTooltip(provenance, input, true)}
         <span className={css.unitLabel}>{property.unit}</span>
       </div>,
       <>
-        {property.note ? <div className={css.propertyNote}>{property.note}</div> : null}
+        {property.note ? <div className={css.propertyNote}>{t(property.note)}</div> : null}
         {renderReadOnlyReasonNote(readOnlyReason)}
       </>
     );
@@ -1299,11 +1307,11 @@ export function InspectorPanel() {
     const input = (
       <input
         className={withValueProvenanceClass(css.numberInput, provenance)}
-        aria-label={property.label}
+        aria-label={t(property.label)}
         type="number"
         step={property.step}
         value={inputValue}
-        placeholder={property.mixed ? "Mixed" : "Unset"}
+        placeholder={property.mixed ? t("Mixed") : t("Unset")}
         disabled={!writable}
         onChange={(event) => {
           const raw = event.currentTarget.value;
@@ -1343,13 +1351,13 @@ export function InspectorPanel() {
     );
     return arrangeScalarField(
       compact,
-      <div className={compact ? css.fieldCaption : css.propertyLabel} title={compact ? property.label : undefined}>{compact ? (caption ?? property.label) : property.label}</div>,
+      <div className={compact ? css.fieldCaption : css.propertyLabel} title={compact ? t(property.label) : undefined}>{t(compact ? (caption ?? property.label) : property.label)}</div>,
       <div className={css.controlRow}>
         {maybeWrapWithProvenanceTooltip(provenance, input, true)}
         <span className={css.unitLabel}>{property.unit}</span>
       </div>,
       <>
-        {property.note ? <div className={css.propertyNote}>{property.note}</div> : null}
+        {property.note ? <div className={css.propertyNote}>{t(property.note)}</div> : null}
         {renderReadOnlyReasonNote(property.readOnlyReason)}
       </>
     );
@@ -1376,7 +1384,7 @@ export function InspectorPanel() {
 
     return (
       <div className={css.controlRow}>
-        <div className={css.nodeFontButtonGroup} role="group" aria-label="Text alignment">
+        <div className={css.nodeFontButtonGroup} role="group" aria-label={t("Text alignment")}>
           {buttons.map((button) => {
             const active = !property.mixed && property.value === button.value;
             return (
@@ -1385,7 +1393,7 @@ export function InspectorPanel() {
                 type="button"
                 className={`${nodeFontButtonClass(active, property.mixed)} ${css.nodeTextAlignButton}`}
                 disabled={!writable}
-                aria-label={button.label}
+                aria-label={t(button.label)}
                 aria-pressed={active}
                 onClick={() => { onValueChange(active ? "unset" : button.value); }}
               >
@@ -1407,7 +1415,7 @@ export function InspectorPanel() {
     const presentation = compactPairPresentation(left, right);
     return (
       <div key={`${left.id}:${right.id}`} className={css.property}>
-        <div className={css.propertyLabel}>{presentation.label}</div>
+        <div className={css.propertyLabel}>{t(presentation.label)}</div>
         <div className={css.compactNumberPair}>
           {renderSingleNumberField(left, true, leftProvenance, presentation.captions[0])}
           {renderSingleNumberField(right, true, rightProvenance, presentation.captions[1])}
@@ -1425,7 +1433,7 @@ export function InspectorPanel() {
     const presentation = compactPairPresentation(left, right);
     return (
       <div key={`${left.id}:${right.id}`} className={css.property}>
-        <div className={css.propertyLabel}>{presentation.label}</div>
+        <div className={css.propertyLabel}>{t(presentation.label)}</div>
         <div className={css.compactNumberPair}>
           {renderMultiNumberField(left, true, leftProvenance, presentation.captions[0])}
           {renderMultiNumberField(right, true, rightProvenance, presentation.captions[1])}
@@ -1443,7 +1451,7 @@ export function InspectorPanel() {
     const presentation = compactPairPresentation(left, right);
     return (
       <div key={`${left.id}:${right.id}`} className={css.property}>
-        <div className={css.propertyLabel}>{presentation.label}</div>
+        <div className={css.propertyLabel}>{t(presentation.label)}</div>
         <div className={css.compactNumberPair}>
           {renderSingleLengthField(left, true, leftProvenance, presentation.captions[0])}
           {renderSingleLengthField(right, true, rightProvenance, presentation.captions[1])}
@@ -1461,7 +1469,7 @@ export function InspectorPanel() {
     const presentation = compactPairPresentation(left, right);
     return (
       <div key={`${left.id}:${right.id}`} className={css.property}>
-        <div className={css.propertyLabel}>{presentation.label}</div>
+        <div className={css.propertyLabel}>{t(presentation.label)}</div>
         <div className={css.compactNumberPair}>
           {renderMultiLengthField(left, true, leftProvenance, presentation.captions[0])}
           {renderMultiLengthField(right, true, rightProvenance, presentation.captions[1])}
@@ -1524,12 +1532,12 @@ export function InspectorPanel() {
     return (
       <div className={css.nodeFontControls}>
         <div className={css.nodeFontToolbar}>
-          <div className={css.nodeFontButtonGroup} role="group" aria-label="Font family">
+          <div className={css.nodeFontButtonGroup} role="group" aria-label={t("Font family")}>
             <button
               type="button"
               className={nodeFontButtonClass(property.family === "serif" && !property.familyMixed, property.familyMixed)}
               disabled={!writable}
-              aria-label="Serif family"
+              aria-label={t("Serif family")}
               aria-pressed={!property.familyMixed && property.family === "serif"}
               onClick={() => { onFamilyChange("serif"); }}
             >
@@ -1539,7 +1547,7 @@ export function InspectorPanel() {
               type="button"
               className={nodeFontButtonClass(property.family === "sans" && !property.familyMixed, property.familyMixed)}
               disabled={!writable}
-              aria-label="Sans family"
+              aria-label={t("Sans family")}
               aria-pressed={!property.familyMixed && property.family === "sans"}
               onClick={() => { onFamilyChange("sans"); }}
             >
@@ -1549,19 +1557,19 @@ export function InspectorPanel() {
               type="button"
               className={nodeFontButtonClass(property.family === "monospace" && !property.familyMixed, property.familyMixed)}
               disabled={!writable}
-              aria-label="Monospace family"
+              aria-label={t("Monospace family")}
               aria-pressed={!property.familyMixed && property.family === "monospace"}
               onClick={() => { onFamilyChange("monospace"); }}
             >
               <RiFontMono size={13} />
             </button>
           </div>
-          <div className={css.nodeFontButtonGroup} role="group" aria-label="Font style">
+          <div className={css.nodeFontButtonGroup} role="group" aria-label={t("Font style")}>
             <button
               type="button"
               className={nodeFontButtonClass(boldActive, property.weightMixed)}
               disabled={!writable}
-              aria-label="Bold"
+              aria-label={t("Bold")}
               aria-pressed={boldActive}
               onClick={onWeightToggle}
             >
@@ -1571,7 +1579,7 @@ export function InspectorPanel() {
               type="button"
               className={nodeFontButtonClass(italicActive, property.styleMixed)}
               disabled={!writable}
-              aria-label="Italic"
+              aria-label={t("Italic")}
               aria-pressed={italicActive}
               onClick={onStyleToggle}
             >
@@ -1580,8 +1588,9 @@ export function InspectorPanel() {
           </div>
           <div className={css.nodeFontSizeRow}>
             {renderNodeFontSizeDropdown(
+              t,
               {
-                label: `${property.label} size`,
+                label: t("{property} size", { property: t(property.label) }),
                 value: property.sizePreset,
                 options: property.sizeOptions,
                 customSizePt: property.customSizePt
@@ -1604,10 +1613,11 @@ export function InspectorPanel() {
     if (!reason || reason === renderedDescriptor?.readOnlyReason) {
       return null;
     }
-    return <div className={css.propertyNote}>{reason}</div>;
+    return <div className={css.propertyNote}>{t(reason)}</div>;
   }
 
   const propertyRendererApi = {
+    t,
     renderedSinglePropertyProvenance,
     renderedMultiPropertyProvenance,
     implicitDefaultProvenance,
@@ -1738,7 +1748,7 @@ export function InspectorPanel() {
           <input
             className={css.numberInput}
             type="number"
-            aria-label={`Figure ${label.toLowerCase()}`}
+            aria-label={t("Figure {dimension}", { dimension: t(label) })}
             step={0.1}
             min={key === "width" || key === "height" ? 0 : undefined}
             value={formatNumber(value)}
@@ -1756,7 +1766,7 @@ export function InspectorPanel() {
           />
           <span className={css.unitLabel}>cm</span>
         </div>
-        <div className={css.fieldCaption}>{label}</div>
+        <div className={css.fieldCaption}>{t(label)}</div>
       </div>
     );
   }
@@ -1767,11 +1777,11 @@ export function InspectorPanel() {
     return (
       <>
         <div className={css.property}>
-          <div className={css.propertyLabel}>Mode</div>
+          <div className={css.propertyLabel}>{t("Mode")}</div>
           <CustomDropdown
-            ariaLabel="Figure bounds mode"
+            ariaLabel={t("Figure bounds mode")}
             value={fixed ? "fixed" : "auto"}
-            options={FIGURE_BOUNDS_MODE_OPTIONS}
+            options={localizeOptions(FIGURE_BOUNDS_MODE_OPTIONS, t)}
             onChange={(nextValue) => {
               if (nextValue === "auto") {
                 dispatch({
@@ -1787,14 +1797,14 @@ export function InspectorPanel() {
         {fixed ? (
           <>
             <div className={css.property}>
-              <div className={css.propertyLabel}>Position</div>
+              <div className={css.propertyLabel}>{t("Position")}</div>
               <div className={css.compactNumberPair}>
                 {renderFigureBoundsNumberField("X", values.x, "x", false)}
                 {renderFigureBoundsNumberField("Y", values.y, "y", false)}
               </div>
             </div>
             <div className={css.property}>
-              <div className={css.propertyLabel}>Size</div>
+              <div className={css.propertyLabel}>{t("Size")}</div>
               <div className={css.compactNumberPair}>
                 {renderFigureBoundsNumberField("Width", values.width, "width", false)}
                 {renderFigureBoundsNumberField("Height", values.height, "height", false)}
@@ -1816,13 +1826,13 @@ export function InspectorPanel() {
           <div className={css.elementInfo}>
             <SidePanel.Section collapseId="inspector:picture-transform">
               <SidePanel.SectionHeader>
-                <span>Transform</span>
+                <span>{t("Transform")}</span>
               </SidePanel.SectionHeader>
               <SidePanel.SectionBody>{renderSingleNumberPair(xscale, yscale)}</SidePanel.SectionBody>
             </SidePanel.Section>
             <SidePanel.Section collapseId="inspector:figure-bounds">
               <SidePanel.SectionHeader>
-                <span>Figure Bounds</span>
+                <span>{t("Figure Bounds")}</span>
               </SidePanel.SectionHeader>
               <SidePanel.SectionBody>{renderFigureBoundsControls()}</SidePanel.SectionBody>
             </SidePanel.Section>
@@ -1841,24 +1851,24 @@ export function InspectorPanel() {
 
     return (
       <>
-        <SidePanel.Header>{toolLabel} Tool</SidePanel.Header>
+        <SidePanel.Header>{t("{tool} Tool", { tool: t(toolLabel) })}</SidePanel.Header>
         <SidePanel.Content className={css.content ?? ""}>
           <div className={css.elementInfo}>
             {hint ? (
-              <div className={css.toolHint}>{hint}</div>
+              <div className={css.toolHint}>{t(hint)}</div>
             ) : null}
 
             {showStroke || showFill ? (
               <SidePanel.Section>
                 <SidePanel.SectionHeader>
-                  <span>Defaults</span>
+                  <span>{t("Defaults")}</span>
                 </SidePanel.SectionHeader>
                 <SidePanel.SectionBody>
                   {showStroke ? (
                     <div className={css.property}>
-                      <label className={css.propertyLabel}>Stroke</label>
+                      <label className={css.propertyLabel}>{t("Stroke")}</label>
                       <ColorPickerField
-                        ariaLabel="Creation stroke color"
+                        ariaLabel={t("Creation stroke color")}
                         value={creationStrokeColor}
                         syntaxValue={creationStrokeColor}
                         options={BASIC_PICKER_COLORS}
@@ -1871,9 +1881,9 @@ export function InspectorPanel() {
                   ) : null}
                   {showFill ? (
                     <div className={css.property}>
-                      <label className={css.propertyLabel}>Fill</label>
+                      <label className={css.propertyLabel}>{t("Fill")}</label>
                       <ColorPickerField
-                        ariaLabel="Creation fill color"
+                        ariaLabel={t("Creation fill color")}
                         value={creationFillColor === "none" ? "" : creationFillColor}
                         syntaxValue={creationFillColor}
                         options={BASIC_PICKER_COLORS}
@@ -1891,13 +1901,11 @@ export function InspectorPanel() {
             {isFreehand ? (
               <SidePanel.Section>
                 <SidePanel.SectionHeader>
-                  <span>Freehand</span>
+                  <span>{t("Freehand")}</span>
                 </SidePanel.SectionHeader>
                 <SidePanel.SectionBody>
                   <div className={css.property}>
-                    <label className={css.propertyLabel} htmlFor="inspector-freehand-smoothing">
-                      Smoothing
-                    </label>
+                    <label className={css.propertyLabel} htmlFor="inspector-freehand-smoothing">{t("Smoothing")}</label>
                     <div className={css.toolSliderRow}>
                       <input
                         id="inspector-freehand-smoothing"
@@ -1944,15 +1952,15 @@ export function InspectorPanel() {
       const availability = arrangeAvailability[action.id];
       const disabled = !availability.enabled;
       const title = disabled && availability.reason
-        ? `${action.label}\n${availability.reason}`
-        : action.label;
+        ? `${t(action.label)}\n${t(availability.reason)}`
+        : t(action.label);
       const Icon = action.icon;
       return (
         <RenderedTooltip key={action.id} content={title}>
           <button
             type="button"
             className={css.multiArrangeIconButton}
-            aria-label={action.label}
+            aria-label={t(action.label)}
             disabled={disabled}
             onClick={() => {
               clearHoverPreviewSession();
@@ -1967,13 +1975,13 @@ export function InspectorPanel() {
 
     return (
       <div className={css.multiArrangeRow}>
-        <div className={css.multiArrangeGroup} role="group" aria-label="Align selection horizontally">
+        <div className={css.multiArrangeGroup} role="group" aria-label={t("Align selection horizontally")}>
           {alignHorizontalActions.map((action) => renderActionButton(action))}
         </div>
-        <div className={css.multiArrangeGroup} role="group" aria-label="Align selection vertically">
+        <div className={css.multiArrangeGroup} role="group" aria-label={t("Align selection vertically")}>
           {alignVerticalActions.map((action) => renderActionButton(action))}
         </div>
-        <div className={css.multiArrangeGroup} role="group" aria-label="Distribute selection">
+        <div className={css.multiArrangeGroup} role="group" aria-label={t("Distribute selection")}>
           {distributeActions.map((action) => renderActionButton(action))}
         </div>
       </div>
@@ -1989,18 +1997,18 @@ export function InspectorPanel() {
       ) : selectedSourceIds.length === 1 ? (
         !renderedDescriptor ? (
           <SidePanel.Content>
-            <p className={css.hint}>Inspector data is unavailable for the current selection.</p>
+            <p className={css.hint}>{t("Inspector data is unavailable for the current selection.")}</p>
           </SidePanel.Content>
         ) : (
           <>
-            <SidePanel.Header>{imageSpan ? "Image" : ELEMENT_KIND_TITLES[renderedDescriptor.elementKind]}</SidePanel.Header>
+            <SidePanel.Header>{t(imageSpan ? "Image" : ELEMENT_KIND_TITLES[renderedDescriptor.elementKind])}</SidePanel.Header>
             <SidePanel.Content className={css.content ?? ""}>
               <div className={css.elementInfo}>
                 {renderedDescriptor.readOnlyReason ? (
-                  <div className={css.globalNote}>{renderedDescriptor.readOnlyReason}</div>
+                  <div className={css.globalNote}>{t(renderedDescriptor.readOnlyReason)}</div>
                 ) : null}
                 {renderedDescriptor.infoNote ? (
-                  <div className={css.globalNote}>{renderedDescriptor.infoNote}</div>
+                  <div className={css.globalNote}>{t(renderedDescriptor.infoNote)}</div>
                 ) : null}
 
                 {imageSpan && imageElementId ? <ImageNodeSections elementId={imageElementId} span={imageSpan} source={inspectorSource} snapshot={snapshot} beginNumberLabelScrub={beginNumberLabelScrub} /> : null}
@@ -2029,13 +2037,13 @@ export function InspectorPanel() {
       ) : (
         <>
           <SidePanel.Header>
-            {renderedMultiModel?.selectionCount ?? selectedSourceIds.length} selected
+            {t("{count} selected", { count: renderedMultiModel?.selectionCount ?? selectedSourceIds.length })}
           </SidePanel.Header>
           <SidePanel.Content className={css.content ?? ""}>
             <div className={css.elementInfo}>
               {renderMultiArrangeQuickActions()}
               {!renderedMultiModel || renderedMultiModel.sections.length === 0 ? (
-                <p className={css.hint}>No shared editable properties were found across the selected elements.</p>
+                <p className={css.hint}>{t("No shared editable properties were found across the selected elements.")}</p>
               ) : (
                 renderedMultiModel.sections.map((section) => (
                   <InspectorMultiSection

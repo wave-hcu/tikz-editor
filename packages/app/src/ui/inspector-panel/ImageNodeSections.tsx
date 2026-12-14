@@ -1,3 +1,4 @@
+import { useTranslate } from "../../i18n/useLocale";
 import { useMemo, useRef, useState, type JSX, type PointerEvent as ReactPointerEvent } from "react";
 import {
   beamerImageCropPatches,
@@ -52,6 +53,7 @@ export type BeginNumberLabelScrub = (event: ReactPointerEvent<HTMLElement>, bind
 }) => void;
 
 export function ImageNodeSections(props: { elementId: string; span: Span; source: string; snapshot: SessionSnapshot; beginNumberLabelScrub: BeginNumberLabelScrub }): JSX.Element | null {
+  const t = useTranslate();
   const { elementId, span, source, snapshot, beginNumberLabelScrub } = props;
   const activeDocumentId = useEditorStore((s) => s.activeDocumentId);
   const dispatch = useEditorStore((s) => s.dispatch);
@@ -160,15 +162,15 @@ export function ImageNodeSections(props: { elementId: string; span: Span; source
         <SidePanel.Section key={section.id} collapseId={`inspector:image-${section.id}`}>
           {section.title ? <SidePanel.SectionHeader accessory={section.action ? (
             <button type="button" className={css.moreOptionsToggle} onClick={() => { if (section.action) command(section.action.command); }}>
-              {section.action.label}
+              {t(section.action.label)}
             </button>
-          ) : null}>{section.title}</SidePanel.SectionHeader> : null}
+          ) : null}>{t(section.title)}</SidePanel.SectionHeader> : null}
           <SidePanel.SectionBody className={css.deckFields ?? ""}>
             {section.fields.map((field) => (
               <DeckField key={field.id} field={field.id === "crop-image" && field.kind === "button" && cropping ? { ...field, label: "Done" } : field}
                 onCommit={commit} onCommand={command} onBeginScrub={beginScrub} />
             ))}
-            {section.id === "image" && error ? <p className={css.deckReadOnlyReason}>{error}</p> : null}
+            {section.id === "image" && error ? <p className={css.deckReadOnlyReason}>{t(error)}</p> : null}
           </SidePanel.SectionBody>
         </SidePanel.Section>
       ))}

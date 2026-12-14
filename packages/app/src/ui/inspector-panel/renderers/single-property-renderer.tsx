@@ -1,3 +1,4 @@
+import { localizeOptions } from "../localize-options";
 import { formatNumber } from "@tikz-editor/core/edit/format";
 import type { InspectorProperty, NodeFontFamilyId, NodeFontSizePresetId } from "@tikz-editor/core/edit/inspector";
 import { ColorPickerField } from "../../ColorPicker";
@@ -31,6 +32,7 @@ renderShadowPresetDropdown
 import type { RenderPropertyApi } from "../property-renderer-types";
 import { rangeFillStyle } from "../../range-fill";
 export function renderSingleInspectorProperty(property: InspectorProperty, api: RenderPropertyApi) {
+  const { t } = api;
   const {
     renderedSinglePropertyProvenance,
     implicitDefaultProvenance,
@@ -112,16 +114,16 @@ export function renderSingleInspectorProperty(property: InspectorProperty, api: 
       const writable = property.write.writable && capability.status !== "unsupported";
       return (
         <div key={property.id} className={propertyClassName}>
-          <div className={css.propertyLabel}>{property.label}</div>
+          <div className={css.propertyLabel}>{t(property.label)}</div>
           {maybeWrapWithProvenanceTooltip(
             provenance,
             <CustomDropdown
-              ariaLabel={property.label}
+              ariaLabel={t(property.label)}
               value={property.value}
-              options={property.options}
+              options={localizeOptions(property.options, t)}
               disabled={!writable}
               onChange={(nextValue) => { applySetProperty(property.write, nextValue); }}
-              renderValue={() => <span className={valueClassName}>{property.options.find((option) => option.value === property.value)?.label ?? property.value}</span>}
+              renderValue={option => <span className={valueClassName}>{option?.label ?? property.value}</span>}
             />,
             true
           )}
@@ -150,11 +152,11 @@ export function renderSingleInspectorProperty(property: InspectorProperty, api: 
               }}
             />
             {property.tooltip ? (
-              <RenderedTooltip content={property.tooltip}>
-                <span className={withValueProvenanceClass(css.checkboxLabel, provenance)}>{property.label}</span>
+              <RenderedTooltip content={t(property.tooltip)}>
+                <span className={withValueProvenanceClass(css.checkboxLabel, provenance)}>{t(property.label)}</span>
               </RenderedTooltip>
             ) : (
-              <span className={withValueProvenanceClass(css.checkboxLabel, provenance)}>{property.label}</span>
+              <span className={withValueProvenanceClass(css.checkboxLabel, provenance)}>{t(property.label)}</span>
             )}
           </label>
           {renderReadOnlyReasonNote(readOnlyReason)}
@@ -176,7 +178,7 @@ export function renderSingleInspectorProperty(property: InspectorProperty, api: 
       const readoutText = property.displayLabel ?? property.value.toFixed(2);
       return (
         <div key={property.id} className={propertyClassName}>
-          <div className={css.propertyLabel}>{property.label}</div>
+          <div className={css.propertyLabel}>{t(property.label)}</div>
           <div className={css.sliderRow}>
             {maybeWrapWithProvenanceTooltip(
               provenance,
@@ -184,7 +186,7 @@ export function renderSingleInspectorProperty(property: InspectorProperty, api: 
                 className={css.sliderInput}
                 type="range"
                 style={rangeFillStyle(property.value, property.min, property.max)}
-                aria-label={property.label}
+                aria-label={t(property.label)}
                 min={property.min}
                 max={property.max}
                 step={property.step}
@@ -204,12 +206,12 @@ export function renderSingleInspectorProperty(property: InspectorProperty, api: 
               />,
               true
             )}
-            <div className={`${css.sliderReadout} ${valueClassName ?? ""}`}>{readoutText}</div>
+            <div className={`${css.sliderReadout} ${valueClassName ?? ""}`}>{t(readoutText)}</div>
           </div>
           {property.ticks && property.ticks.length > 0 ? (
             <datalist id={datalistId}>
               {property.ticks.map((tick) => (
-                <option key={tick.value} value={tick.value} label={tick.label} />
+                <option key={tick.value} value={tick.value} label={tick.label ? t(tick.label) : undefined} />
               ))}
             </datalist>
           ) : null}
@@ -238,7 +240,7 @@ export function renderSingleInspectorProperty(property: InspectorProperty, api: 
       const writable = property.write.writable && capability.status !== "unsupported";
       return (
         <div key={property.id} className={propertyClassName}>
-          <div className={css.propertyLabel}>{property.label}</div>
+          <div className={css.propertyLabel}>{t(property.label)}</div>
           {renderNodeTextAlignToolbar(
               {
                 value: property.value,
@@ -258,10 +260,11 @@ export function renderSingleInspectorProperty(property: InspectorProperty, api: 
       const previewOwnerKey = `node-shape:${property.write.elementId}:${property.id}`;
       return (
         <div key={property.id} className={propertyClassName}>
-          <div className={css.propertyLabel}>{property.label}</div>
+          <div className={css.propertyLabel}>{t(property.label)}</div>
           {maybeWrapWithProvenanceTooltip(
             provenance,
             renderNodeShapeDropdown(
+              t,
               {
                 label: property.label,
                 value: property.value,
@@ -283,7 +286,7 @@ export function renderSingleInspectorProperty(property: InspectorProperty, api: 
             ),
             true
           )}
-          {property.note ? <div className={css.propertyNote}>{property.note}</div> : null}
+          {property.note ? <div className={css.propertyNote}>{t(property.note)}</div> : null}
           {renderReadOnlyReasonNote(readOnlyReason)}
         </div>
       );
@@ -294,7 +297,7 @@ export function renderSingleInspectorProperty(property: InspectorProperty, api: 
       const previewOwnerKey = `node-font-size:${property.write.elementId}:${property.id}`;
       return (
         <div key={property.id} className={propertyClassName}>
-          <div className={css.propertyLabel}>{property.label}</div>
+          <div className={css.propertyLabel}>{t(property.label)}</div>
           {renderNodeFontToolbar(
               {
                 family: property.family,
@@ -363,7 +366,7 @@ export function renderSingleInspectorProperty(property: InspectorProperty, api: 
               () => { clearHoverPreviewSession(previewOwnerKey); },
               () => { restoreHoverPreviewBase(previewOwnerKey); }
             )}
-          {property.note ? <div className={css.propertyNote}>{property.note}</div> : null}
+          {property.note ? <div className={css.propertyNote}>{t(property.note)}</div> : null}
           {renderReadOnlyReasonNote(readOnlyReason)}
         </div>
       );
@@ -373,11 +376,11 @@ export function renderSingleInspectorProperty(property: InspectorProperty, api: 
       const writable = property.write.writable && capability.status !== "unsupported";
       return (
         <div key={property.id} className={propertyClassName}>
-          <div className={css.propertyLabel}>{property.label}</div>
+          <div className={css.propertyLabel}>{t(property.label)}</div>
           {maybeWrapWithProvenanceTooltip(
             provenance,
             <ColorPickerField
-              ariaLabel={property.label}
+              ariaLabel={t(property.label)}
               value={property.value ?? "none"}
               syntaxValue={property.syntaxValue}
               options={property.options}
@@ -406,9 +409,10 @@ export function renderSingleInspectorProperty(property: InspectorProperty, api: 
       const writable = property.write.writable && capability.status !== "unsupported";
       return (
         <div key={property.id} className={propertyClassName}>
-          <div className={css.propertyLabel}>{property.label}</div>
+          <div className={css.propertyLabel}>{t(property.label)}</div>
           {/* No provenance tooltip: on a segmented control it pops up over whichever segment is hovered. */}
           {renderFillModeSegments(
+            t,
             {
               label: property.label,
               value: property.value,
@@ -429,10 +433,11 @@ export function renderSingleInspectorProperty(property: InspectorProperty, api: 
       const writable = property.write.writable && capability.status !== "unsupported";
       return (
         <div key={property.id} className={propertyClassName}>
-          <div className={css.propertyLabel}>{property.label}</div>
+          <div className={css.propertyLabel}>{t(property.label)}</div>
           {maybeWrapWithProvenanceTooltip(
             provenance,
             renderFillShadingDropdown(
+              t,
               {
                 label: property.label,
                 value: property.value,
@@ -445,7 +450,7 @@ export function renderSingleInspectorProperty(property: InspectorProperty, api: 
             ),
             true
           )}
-          {property.note ? <div className={css.propertyNote}>{property.note}</div> : null}
+          {property.note ? <div className={css.propertyNote}>{t(property.note)}</div> : null}
           {renderReadOnlyReasonNote(readOnlyReason)}
         </div>
       );
@@ -455,10 +460,11 @@ export function renderSingleInspectorProperty(property: InspectorProperty, api: 
       const writable = property.write.writable && capability.status !== "unsupported";
       return (
         <div key={property.id} className={propertyClassName}>
-          <div className={css.propertyLabel}>{property.label}</div>
+          <div className={css.propertyLabel}>{t(property.label)}</div>
           {maybeWrapWithProvenanceTooltip(
             provenance,
             renderFillPatternDropdown(
+              t,
               {
                 label: property.label,
                 value: property.value,
@@ -471,7 +477,7 @@ export function renderSingleInspectorProperty(property: InspectorProperty, api: 
             ),
             true
           )}
-          {property.note ? <div className={css.propertyNote}>{property.note}</div> : null}
+          {property.note ? <div className={css.propertyNote}>{t(property.note)}</div> : null}
           {renderReadOnlyReasonNote(readOnlyReason)}
         </div>
       );
@@ -526,13 +532,13 @@ export function renderSingleInspectorProperty(property: InspectorProperty, api: 
       const dropdownPreviewLineWidth = lineWidthPreviewLineWidth(dropdownValue, property.value);
       return (
         <div key={property.id} className={propertyClassName}>
-          <div className={css.propertyLabel}>{property.label}</div>
+          <div className={css.propertyLabel}>{t(property.label)}</div>
           {maybeWrapWithProvenanceTooltip(
             provenance,
             <CustomDropdown
-              ariaLabel={`${property.label} preset`}
+              ariaLabel={t("{property} preset", { property: t(property.label) })}
               value={dropdownValue}
-              options={LINE_WIDTH_DROPDOWN_OPTIONS}
+              options={localizeOptions(LINE_WIDTH_DROPDOWN_OPTIONS, t)}
               disabled={!writable}
               onChange={(nextValue) => {
                 commitAfterHoverPreview(previewOwnerKey, () => {
@@ -578,7 +584,7 @@ export function renderSingleInspectorProperty(property: InspectorProperty, api: 
                   <span className={css.lineWidthValuePreview}>
                     <LineWidthPreview lineWidth={dropdownPreviewLineWidth} />
                   </span>
-                  <span className={[css.lineWidthValueLabel, valueClassName ?? ""].filter(Boolean).join(" ")}>{dropdownDisplayLabel}</span>
+                  <span className={[css.lineWidthValueLabel, valueClassName ?? ""].filter(Boolean).join(" ")}>{t(dropdownDisplayLabel)}</span>
                 </span>
               )}
               renderOption={(option, state) => {
@@ -628,10 +634,11 @@ export function renderSingleInspectorProperty(property: InspectorProperty, api: 
       const previewOwnerKey = `dash-style:${property.write.elementId}:${property.id}`;
       return (
         <div key={property.id} className={propertyClassName}>
-          <div className={css.propertyLabel}>{property.label}</div>
+          <div className={css.propertyLabel}>{t(property.label)}</div>
           {maybeWrapWithProvenanceTooltip(
             provenance,
             renderDashStyleDropdown(
+              t,
               {
                 label: property.label,
                 value: property.value,
@@ -664,10 +671,11 @@ export function renderSingleInspectorProperty(property: InspectorProperty, api: 
       const previewOwnerKey = `line-cap:${property.write.elementId}:${property.id}`;
       return (
         <div key={property.id} className={propertyClassName}>
-          <div className={css.propertyLabel}>{property.label}</div>
+          <div className={css.propertyLabel}>{t(property.label)}</div>
           {maybeWrapWithProvenanceTooltip(
             provenance,
             renderLineCapDropdown(
+              t,
               {
                 label: property.label,
                 value: property.value,
@@ -700,10 +708,11 @@ export function renderSingleInspectorProperty(property: InspectorProperty, api: 
       const previewOwnerKey = `line-join:${property.write.elementId}:${property.id}`;
       return (
         <div key={property.id} className={propertyClassName}>
-          <div className={css.propertyLabel}>{property.label}</div>
+          <div className={css.propertyLabel}>{t(property.label)}</div>
           {maybeWrapWithProvenanceTooltip(
             provenance,
             renderLineJoinDropdown(
+              t,
               {
                 label: property.label,
                 value: property.value,
@@ -736,10 +745,11 @@ export function renderSingleInspectorProperty(property: InspectorProperty, api: 
       const previewOwnerKey = `path-morphing:${property.write.elementId}:${property.id}`;
       return (
         <div key={property.id} className={propertyClassName}>
-          <div className={css.propertyLabel}>{property.label}</div>
+          <div className={css.propertyLabel}>{t(property.label)}</div>
           {maybeWrapWithProvenanceTooltip(
             provenance,
             renderPathMorphingDecorationDropdown(
+              t,
               {
                 label: property.label,
                 value: property.value,
@@ -790,7 +800,7 @@ export function renderSingleInspectorProperty(property: InspectorProperty, api: 
                   property.disableRequiresSharpCorners
                 ); }}
             />
-            <span className={withValueProvenanceClass(css.checkboxLabel, provenance)}>{property.label}</span>
+            <span className={withValueProvenanceClass(css.checkboxLabel, provenance)}>{t(property.label)}</span>
           </label>
           {property.enabled ? (
             <div className={css.roundedCornersControl}>
@@ -823,10 +833,11 @@ export function renderSingleInspectorProperty(property: InspectorProperty, api: 
       const writable = property.write.writable && capability.status !== "unsupported";
       return (
         <div key={property.id} className={propertyClassName}>
-          <div className={css.propertyLabel}>{property.label}</div>
+          <div className={css.propertyLabel}>{t(property.label)}</div>
           {maybeWrapWithProvenanceTooltip(
             provenance,
             renderShadowPresetDropdown(
+              t,
               {
                 label: property.label,
                 value: property.value,
@@ -848,10 +859,11 @@ export function renderSingleInspectorProperty(property: InspectorProperty, api: 
     const previewOwnerKey = `arrow-tip:${property.write.elementId}:${property.id}`;
     return (
       <div key={property.id} className={propertyClassName}>
-        <div className={css.propertyLabel}>{property.label}</div>
+        <div className={css.propertyLabel}>{t(property.label)}</div>
         {maybeWrapWithProvenanceTooltip(
           provenance,
           renderArrowTipDropdown(
+            t,
             {
               id: property.id,
               label: property.label,

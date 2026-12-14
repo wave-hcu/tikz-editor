@@ -1,3 +1,5 @@
+import { useTranslate } from "../../i18n/useLocale";
+import type { InspectorTranslator } from "./localize-options";
 import { Fragment, useEffect, useRef, type JSX, type ReactNode } from "react";
 import type { InspectorDescriptor, InspectorPaintToggle, InspectorProperty } from "@tikz-editor/core/edit/inspector";
 import {
@@ -39,6 +41,7 @@ export function InspectorSingleSection(props: {
   renderProperty: (property: InspectorProperty) => JSX.Element;
   onTogglePaint: (toggles: readonly InspectorPaintToggle[], enabled: boolean) => void;
 }) {
+  const t = useTranslate();
   const {
     section,
     strokeMoreOptionsOpen,
@@ -94,8 +97,8 @@ export function InspectorSingleSection(props: {
   return (
     <SidePanel.Section key={section.id} collapseId={`inspector:${section.id}`}>
       <SidePanel.SectionHeader
-        leading={toggles.length > 0 ? <PaintToggleCheckbox title={section.title} toggles={toggles} onToggle={onTogglePaint} /> : null}
-        accessory={paintOff(toggles) ? null : renderMoreOptionsToggle({
+        leading={toggles.length > 0 ? <PaintToggleCheckbox title={t(section.title)} toggles={toggles} onToggle={onTogglePaint} /> : null}
+        accessory={paintOff(toggles) ? null : renderMoreOptionsToggle(t, {
           sectionId: section.id,
           strokeToggleAvailable: strokeMoreOptionsProperties.length > 0 && !forceShowStrokeMoreOptions,
           showStrokeMoreOptions,
@@ -105,7 +108,7 @@ export function InspectorSingleSection(props: {
           setFillMoreOptionsOpen
         })}
       >
-        {section.title}
+        {t(section.title)}
       </SidePanel.SectionHeader>
       {paintOff(toggles) ? null : <SidePanel.SectionBody>
         {orderedProperties.map((property, index) => {
@@ -173,6 +176,7 @@ export function InspectorMultiSection(props: {
   renderMultiProperty: (property: MultiInspectorProperty) => JSX.Element | null;
   onTogglePaint: (toggles: readonly InspectorPaintToggle[], enabled: boolean) => void;
 }) {
+  const t = useTranslate();
   const {
     section,
     strokeMoreOptionsOpen,
@@ -228,8 +232,8 @@ export function InspectorMultiSection(props: {
   return (
     <SidePanel.Section key={section.id} collapseId={`inspector:${section.id}`}>
       <SidePanel.SectionHeader
-        leading={toggles.length > 0 ? <PaintToggleCheckbox title={section.title} toggles={toggles} onToggle={onTogglePaint} /> : null}
-        accessory={paintOff(toggles) ? null : renderMoreOptionsToggle({
+        leading={toggles.length > 0 ? <PaintToggleCheckbox title={t(section.title)} toggles={toggles} onToggle={onTogglePaint} /> : null}
+        accessory={paintOff(toggles) ? null : renderMoreOptionsToggle(t, {
           sectionId: section.id,
           strokeToggleAvailable: strokeMoreOptionsProperties.length > 0 && !forceShowStrokeMoreOptions,
           showStrokeMoreOptions,
@@ -239,7 +243,7 @@ export function InspectorMultiSection(props: {
           setFillMoreOptionsOpen
         })}
       >
-        {section.title}
+        {t(section.title)}
       </SidePanel.SectionHeader>
       {paintOff(toggles) ? null : <SidePanel.SectionBody>
         {orderedProperties.map((property, index) => {
@@ -295,11 +299,13 @@ function PaintToggleCheckbox(props: {
   toggles: readonly InspectorPaintToggle[];
   onToggle: (toggles: readonly InspectorPaintToggle[], enabled: boolean) => void;
 }) {
+  const t = useTranslate();
   const { title, toggles, onToggle } = props;
   const ref = useRef<HTMLInputElement>(null);
   const enabledCount = toggles.filter((toggle) => toggle.enabled).length;
   const mixed = enabledCount > 0 && enabledCount < toggles.length;
   const writable = toggles.some((toggle) => toggle.write.writable);
+  const reason = writable ? undefined : toggles.find(toggle => toggle.write.reason)?.write.reason;
   useEffect(() => {
     if (ref.current) ref.current.indeterminate = mixed;
   }, [mixed]);
@@ -309,7 +315,7 @@ function PaintToggleCheckbox(props: {
       type="checkbox"
       className={css.paintToggle}
       aria-label={title}
-      title={writable ? undefined : toggles.find((toggle) => toggle.write.reason)?.write.reason}
+      title={reason ? t(reason) : undefined}
       checked={enabledCount === toggles.length}
       disabled={!writable}
       onChange={() => { onToggle(toggles, mixed || enabledCount === 0); }}
@@ -324,7 +330,7 @@ function fillModeFirst<T extends { kind: string }>(properties: T[]): T[] {
   return [...mode, ...properties.filter((property) => property.kind !== "fillMode")];
 }
 
-function renderMoreOptionsToggle(options: {
+function renderMoreOptionsToggle(t: InspectorTranslator, options: {
   sectionId: string;
   strokeToggleAvailable: boolean;
   showStrokeMoreOptions: boolean;
@@ -347,7 +353,7 @@ function renderMoreOptionsToggle(options: {
       aria-expanded={toggle.open}
       onClick={() => { toggle.set((current) => !current); }}
     >
-      {toggle.open ? "Show Less" : "Show More"}
+      {t(toggle.open ? "Show Less" : "Show More")}
     </button>
   );
 }

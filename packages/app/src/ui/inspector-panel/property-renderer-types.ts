@@ -3,7 +3,10 @@ import type { InspectorProperty } from "@tikz-editor/core/edit/inspector";
 import type { NamedColorSwatch } from "../../colors/project-named-colors";
 import type { InspectorPropertyProvenance, MultiInspectorProperty } from "./panel-helpers";
 
+import type { InspectorTranslator } from "./localize-options";
+
 export type RenderPropertyApi = {
+  t: InspectorTranslator;
   renderedSinglePropertyProvenance: Record<string, InspectorPropertyProvenance | null | undefined>;
   renderedMultiPropertyProvenance: Record<string, InspectorPropertyProvenance | null | undefined>;
   projectNamedColorSwatches: readonly NamedColorSwatch[];

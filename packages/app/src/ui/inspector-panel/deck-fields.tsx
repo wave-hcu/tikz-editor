@@ -1,3 +1,4 @@
+import { useTranslate } from "../../i18n/useLocale";
 import { useRef, useState, type JSX, type PointerEvent as ReactPointerEvent } from "react";
 import type { Span } from "@tikz-editor/core/ast/types";
 import type {
@@ -39,16 +40,18 @@ export function DeckField(props: DeckFieldProps): JSX.Element {
 }
 
 export function DeckReadOnlyNote(props: { reason: string; span: Span; onCommand?: (command: DeckInspectorCommand) => void }): JSX.Element {
+  const t = useTranslate();
   const { reason, span, onCommand } = props;
   return (
     <p className={css.deckReadOnlyReason}>
-      {reason}{" "}
-      {onCommand ? <button type="button" className={css.deckInfoLink} onClick={() => { onCommand({ kind: "revealSource", span }); }}>Show in Source</button> : null}
+      {t(reason)}{" "}
+      {onCommand ? <button type="button" className={css.deckInfoLink} onClick={() => { onCommand({ kind: "revealSource", span }); }}>{t("Show in Source")}</button> : null}
     </p>
   );
 }
 
 function DeckFieldControl(props: DeckFieldProps): JSX.Element {
+  const t = useTranslate();
   const { field, onCommit, onBeginScrub, onCommand } = props;
   const write = field.write;
   const commit = (value: string | number | boolean | null): void => {
@@ -58,11 +61,11 @@ function DeckFieldControl(props: DeckFieldProps): JSX.Element {
     case "enum":
       return (
         <div className={css.property}>
-          <div className={css.propertyLabel}>{field.label}</div>
+          <div className={css.propertyLabel}>{t(field.label)}</div>
           <CustomDropdown
-            ariaLabel={field.label}
+            ariaLabel={t(field.label)}
             value={field.value}
-            options={[...field.options]}
+            options={field.options.map(option => ({ ...option, label: option.label === option.value ? option.label : t(option.label) }))}
             disabled={write == null}
             onChange={(next) => { commit(next); }}
           />
@@ -80,7 +83,7 @@ function DeckFieldControl(props: DeckFieldProps): JSX.Element {
               disabled={write == null}
               onChange={(event) => { commit(event.currentTarget.checked); }}
             />
-            <span className={css.checkboxLabel}>{field.label}</span>
+            <span className={css.checkboxLabel}>{t(field.label)}</span>
           </label>
         </div>
       );
@@ -93,7 +96,7 @@ function DeckFieldControl(props: DeckFieldProps): JSX.Element {
     case "pair":
       return (
         <div className={css.property}>
-          <div className={css.propertyLabel}>{field.label}</div>
+          <div className={css.propertyLabel}>{t(field.label)}</div>
           <div className={css.compactNumberPair}>
             {field.fields.map((part) => (
               <DeckNumberField key={part.id} field={part} compact
@@ -106,12 +109,12 @@ function DeckFieldControl(props: DeckFieldProps): JSX.Element {
     case "file":
       return (
         <div className={css.property}>
-          <div className={css.propertyLabel}>{field.label}</div>
+          <div className={css.propertyLabel}>{t(field.label)}</div>
           <div className={css.controlRow}>
             <span className={css.deckFileName} title={field.value}>{field.name || "—"}</span>
-            <button type="button" className={css.deckCommandButton} aria-label={field.commandAriaLabel}
+            <button type="button" className={css.deckCommandButton} aria-label={t(field.commandAriaLabel)}
               disabled={onCommand == null} onClick={() => { onCommand?.(field.command); }}>
-              {field.commandLabel}
+              {t(field.commandLabel)}
             </button>
           </div>
         </div>
@@ -126,16 +129,16 @@ function DeckFieldControl(props: DeckFieldProps): JSX.Element {
             disabled={onCommand == null}
             onClick={() => { onCommand?.(field.command); }}
           >
-            {field.label}
+            {t(field.label)}
           </button>
         </div>
       );
     case "message":
-      return <p className={css.deckObjectMessage}>{field.text}</p>;
+      return <p className={css.deckObjectMessage}>{t(field.text)}</p>;
     case "code":
       return (
         <div className={`${css.property} ${css.deckBooleanProperty}`}>
-          <pre className={css.deckCode} aria-label={field.label}>{field.text}</pre>
+          <pre className={css.deckCode} aria-label={t(field.label)}>{field.text}</pre>
         </div>
       );
   }
@@ -145,6 +148,7 @@ function DeckTextField(props: {
   field: Extract<DeckInspectorField, { kind: "text" }>;
   onCommit: (value: string) => void;
 }): JSX.Element {
+  const t = useTranslate();
   const { field, onCommit } = props;
   const [draft, setDraft] = useState<string | null>(null);
   const skipBlur = useRef(false);
@@ -156,14 +160,14 @@ function DeckTextField(props: {
   };
   return (
     <div className={css.property}>
-      <div className={css.propertyLabel}>{field.label}</div>
+      <div className={css.propertyLabel}>{t(field.label)}</div>
       <div className={css.controlRow}>
         <input
           className={css.textInput}
           type="text"
-          aria-label={field.label}
+          aria-label={t(field.label)}
           value={draft ?? field.value}
-          placeholder={field.placeholder}
+          placeholder={field.placeholder ? t(field.placeholder) : undefined}
           disabled={field.write == null}
           title={field.write == null && field.value.length > 0 ? field.value : undefined}
           onChange={(event) => { setDraft(event.currentTarget.value); }}
@@ -200,6 +204,7 @@ function DeckNumberField(props: {
   /** One field of a pair: its label is a caption under the input. */
   compact?: boolean;
 }): JSX.Element {
+  const t = useTranslate();
   const { field, onCommit, onBeginScrub, compact = false } = props;
   const [draft, setDraft] = useState<string | null>(null);
   const skipBlur = useRef(false);
@@ -225,7 +230,7 @@ function DeckNumberField(props: {
       className={scrubbable ? `${labelClass} ${css.propertyLabelScrubbable}` : labelClass}
       onPointerDown={(event) => { if (scrubbable) onBeginScrub(event, field); }}
     >
-      {field.label}
+      {t(field.label)}
     </div>
   );
   const control = (
@@ -233,12 +238,12 @@ function DeckNumberField(props: {
         <input
           className={css.numberInput}
           type="number"
-          aria-label={field.label}
+          aria-label={t(field.label)}
           step={field.step}
           min={field.min}
           max={field.max}
           value={draft ?? (field.value != null ? String(field.value) : "")}
-          placeholder={field.value == null ? field.placeholder ?? "Auto" : undefined}
+          placeholder={field.value == null ? t(field.placeholder ?? "Auto") : undefined}
           disabled={field.write == null}
           onChange={(event) => { setDraft(event.currentTarget.value); }}
           onBlur={(event) => {
@@ -280,6 +285,7 @@ function DeckColorField(props: {
   field: Extract<DeckInspectorField, { kind: "color" }>;
   onCommit: DeckFieldCommit;
 }): JSX.Element {
+  const t = useTranslate();
   const { field, onCommit } = props;
   const both = field.fg !== undefined && field.bg !== undefined;
   const sides = (["fg", "bg"] as const).filter(side => field[side] !== undefined);
@@ -288,16 +294,16 @@ function DeckColorField(props: {
   const fill = field.bg?.css && field.bg.css !== "transparent" ? field.bg.css : field.backdrop ?? null;
   return (
     <div className={css.property}>
-      <div className={css.propertyLabel}>{field.label}</div>
+      <div className={css.propertyLabel}>{t(field.label)}</div>
       <div className={`${css.controlRow} ${css.deckColorRow}`}>
         {sides.map(side => {
           const color = field[side] ?? null;
-          const label = both ? `${field.label} ${side === "fg" ? "text" : "fill"}` : field.label;
+          const label = both ? t(side === "fg" ? "{field} text" : "{field} fill", { field: t(field.label) }) : t(field.label);
           const inherited = color?.role !== undefined && color.role !== field.role;
-          const origin = inherited ? `inherited from ${color.role}` : color?.origin === "preamble" ? "set in the preamble" : "from the theme";
+          const origin = inherited ? t("inherited from {role}", { role: color.role ?? "" }) : t(color?.origin === "preamble" ? "set in the preamble" : "from the theme");
           const write = { kind: "setColor" as const, role: field.role, side };
           return (
-            <div key={side} className={css.deckColorSide} title={`${both ? `${side === "fg" ? "Text" : "Fill"}: ` : ""}${color?.expression ?? color?.css ?? "none"} — ${origin}`}>
+            <div key={side} className={css.deckColorSide} title={`${both ? `${t(side === "fg" ? "Text" : "Fill")}: ` : ""}${color?.expression ?? color?.css ?? "none"} — ${origin}`}>
               <ColorPickerField ariaLabel={label} options={BASIC_PICKER_COLORS}
                 namedColorSwatches={field.namedColorSwatches} value={color?.css ?? null}
                 resolvedValue={color?.css ?? null}
@@ -305,7 +311,7 @@ function DeckColorField(props: {
                 triggerLabelClassName={color?.origin === "theme" || inherited ? css.provenanceValue ?? "" : ""}
                 preserveNamedColorSpelling commitOnRelease swatchOnly={both} disabled={field.write === null}
                 {...(both && side === "fg" ? { glyphBackground: fill } : {})}
-                {...(field.write && field.resetSides.includes(side) ? { resetLabel: "Use Theme Color", onReset: () => { onCommit(write, null); } } : {})}
+                {...(field.write && field.resetSides.includes(side) ? { resetLabel: t("Use Theme Color"), onReset: () => { onCommit(write, null); } } : {})}
                 onChange={value => { onCommit(write, value === "none" ? "" : value); }} />
             </div>
           );
