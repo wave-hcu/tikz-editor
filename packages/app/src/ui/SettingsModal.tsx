@@ -350,7 +350,7 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
                     <label className={css.settingLabel} htmlFor="setting-center-resize">
                       Resize from Center
                       <span className={css.settingDesc}>
-                        Applies to rectangle paths, stretched triangles and groups. With Ctrl selected, Alt or ⌘ bypasses snapping.
+                        Applies to editable shapes and groups. With Ctrl selected, Alt or ⌘ bypasses snapping.
                       </span>
                     </label>
                     <select

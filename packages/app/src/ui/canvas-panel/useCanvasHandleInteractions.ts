@@ -11,6 +11,7 @@ import { buildSnapContext, type SnapGuideInput, type SnapLine, type SnapSettings
 import { maskTikzPictureSource } from "@tikz-editor/core/document/masking";
 import { preparePathRectangleResize } from "@tikz-editor/core/edit/actions/resize-element";
 import type { ResizeRole } from "@tikz-editor/core/edit/actions";
+import { isCoordinateEditHandle } from "@tikz-editor/core/semantic/types";
 import type { EditHandle, NodeAnchorTarget, SceneElement, ScenePath } from "@tikz-editor/core/semantic/types";
 import type { MatrixCellAnchorHint } from "./endpoint-anchor-snap";
 import type { WorldBounds, WorldPoint } from "../coords/types";
@@ -326,6 +327,9 @@ export function useCanvasHandleInteractions(args: UseCanvasHandleInteractionsArg
       const pathShapeHint = pathElement ? resolveScenePathShapeHint(pathElement, statements, sourceId) : undefined;
       const isCircleResizeSource =
         pathShapeHint === "circle" || sourceElements.some((element) => element.kind === "Circle");
+      const movableShape = sourceElements.some(element => element.kind !== "Text" && !element.adornment) &&
+        snapshot.editHandles.some(handle => handle.sourceRef.sourceId === sourceId &&
+          (handle.kind === "node-position" || handle.kind === "path-point") && isCoordinateEditHandle(handle));
       const initialScopeTransform = sourceId.startsWith("scope:")
         ? resolveTransformInspectorMutationContext(source, sourceId, parseOptions).values
         : null;
@@ -387,7 +391,7 @@ export function useCanvasHandleInteractions(args: UseCanvasHandleInteractionsArg
           : ellipseAspectRatioForSource(snapshot.scene?.elements ?? [], sourceId) ?? frameAspectRatio,
         initialFrame,
         initialScopeTransform,
-        measurementMode: pathElement?.triangleBaseAxis || pathShapeHint === "rectangle" || sourceId.startsWith("scope:") ? "opposite-corner" : "center",
+        measurementMode: movableShape || pathShapeHint === "rectangle" || sourceId.startsWith("scope:") ? "opposite-corner" : "center",
         preserveAspectDuringResize: isCircleResizeSource,
         historyMergeKey: makeMergeKey("drag-resize", `${sourceId}:${normalizedRole}`, event.pointerId)
       });
