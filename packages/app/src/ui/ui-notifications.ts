@@ -1,6 +1,6 @@
 export type UiNotification = {
   id: number;
-  kind: "error";
+  kind: "error" | "status";
   message: string;
 };
 
@@ -11,9 +11,17 @@ let currentNotification: UiNotification | null = null;
 const listeners = new Set<Listener>();
 
 export function publishUiError(message: string): number {
+  return publishNotification("error", message);
+}
+
+export function publishUiStatus(message: string): number {
+  return publishNotification("status", message);
+}
+
+function publishNotification(kind: UiNotification["kind"], message: string): number {
   const id = nextNotificationId;
   nextNotificationId += 1;
-  currentNotification = { id, kind: "error", message };
+  currentNotification = { id, kind, message };
   for (const listener of listeners) {
     listener();
   }

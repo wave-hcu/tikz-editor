@@ -140,7 +140,7 @@ describe("platform adapter contracts", () => {
     let clipboardText = "";
     let customReadFormats: readonly string[] | null = null;
     let customReadByteFormats: readonly string[] | null = null;
-    let bundleWrite: { plainText: string; tikzJson?: string | null; svgText?: string | null } | null = null;
+    let bundleWrite: { plainText?: string; tikzJson?: string | null; svgText?: string | null } | null = null;
     const platform = createDesktopPlatformAdapter({
       storage: {
         getItem: () => null,
@@ -159,7 +159,7 @@ describe("platform adapter contracts", () => {
           customReadByteFormats = formats;
           return { format: "com.microsoft.Art--GVML-ClipFormat", bytesBase64: "AAECAw==" };
         },
-        writeClipboardBundle: async (payload: { plainText: string; tikzJson?: string | null; svgText?: string | null }) => {
+        writeClipboardBundle: async (payload: { plainText?: string; tikzJson?: string | null; svgText?: string | null }) => {
           bundleWrite = payload;
         }
       })
