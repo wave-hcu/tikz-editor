@@ -356,7 +356,7 @@ function renderTexReportLineSvg<Space extends SourceCoordinateSpace>(
       })
       : font;
     const segmentFont = options.context.textFontProfile.fallbackMissingCharacters === true
-      ? { ...resolvedSegmentFont, fallbackMissingCharacters: true }
+      ? { ...resolvedSegmentFont, fallbackMissingCharacters: true, japaneseSpacing: options.context.textFontProfile.japaneseSpacing === true }
       : resolvedSegmentFont;
     let segmentMarkup: string;
     if (typeof segment.glyphCode === "number") {
@@ -680,7 +680,7 @@ function renderTexHBoxRenderItemSvg(
     atPt: texLength(item.atPt),
   });
   const font = context.textFontProfile.fallbackMissingCharacters === true
-    ? { ...resolvedHBoxFont, fallbackMissingCharacters: true }
+    ? { ...resolvedHBoxFont, fallbackMissingCharacters: true, japaneseSpacing: context.textFontProfile.japaneseSpacing === true }
     : resolvedHBoxFont;
   const body = item.kind === "tex-glyph"
     ? renderTexGlyphCode(item.code, font, texHBoxX(item.x), texHBoxY(item.baseline), item.sourceSpan)
@@ -800,10 +800,10 @@ function renderTexFallbackTextRun(
 ): string {
   const idLower = font.id.toLowerCase();
   const family = /(?:tt|mono|pcr|inconsolata)/u.test(idLower)
-    ? "ui-monospace, Menlo, Consolas, monospace"
+    ? (font.japaneseSpacing ? "Harano Aji Gothic, Hiragino Kaku Gothic ProN, Yu Gothic, monospace" : "ui-monospace, Menlo, Consolas, monospace")
     : /(?:ss|sans|fira|phv|qhv|lato|raleway|si\d|sx\d|so\d|gs)/u.test(idLower)
-      ? "system-ui, -apple-system, Helvetica, Arial, sans-serif"
-      : "Georgia, Times New Roman, serif";
+      ? (font.japaneseSpacing ? "Harano Aji Gothic, Hiragino Kaku Gothic ProN, Yu Gothic, Noto Sans CJK JP, sans-serif" : "system-ui, -apple-system, Helvetica, Arial, sans-serif")
+      : (font.japaneseSpacing ? "Harano Aji Mincho, Hiragino Mincho ProN, Yu Mincho, Noto Serif CJK JP, serif" : "Georgia, Times New Roman, serif");
   const bold = /(?:bx|bold|sx|gsx|grx|demi|phvb|ptmb)/u.test(idLower);
   const italic = /(?:ti|it|sl|oblique|italic|si\d|so\d|grmi|gsmi|grmo|gsmo)/u.test(idLower);
   const sourceAttrs = sourceBacked

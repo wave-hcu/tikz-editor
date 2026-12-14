@@ -80,6 +80,8 @@ export interface ResolvedTexFont {
    * unbundled scripts (CJK, Arabic, Hebrew, Devanagari, etc.) remain visible.
    */
   readonly fallbackMissingCharacters?: boolean;
+  /** Use xeCJK interword glue at Japanese–Latin word boundaries. */
+  readonly japaneseSpacing?: boolean;
 }
 
 export interface TexGlyphBox {

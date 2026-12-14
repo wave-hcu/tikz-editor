@@ -32,6 +32,8 @@ export interface TexTextFontProfile {
   readonly hyphenationLanguage?: TexHyphenationLanguage;
   /** Emit browser `<text>` fallback glyphs for characters absent from the active font. */
   readonly fallbackMissingCharacters?: boolean;
+  /** Use xeCJK interword glue at Japanese–Latin word boundaries. */
+  readonly japaneseSpacing?: boolean;
   /** `\newfontfamily` commands (e.g. `\\Raleway`) recognized inline by this profile. */
   readonly fontFamilyCommands?: ReadonlySet<string>;
   readonly metricProvider: TexMetricProvider;

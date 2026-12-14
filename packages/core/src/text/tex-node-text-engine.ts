@@ -1,3 +1,4 @@
+import { hasJapaneseText } from "./japanese-tex.js";
 import type { ParagraphLayoutReport } from "./knuth-plass/index.js";
 import { preloadEnglishHyphenator } from "./knuth-plass/paragraph/hyphenate.js";
 import {
@@ -77,6 +78,7 @@ type CachedTextLayout = {
   readonly midLineYPt: number;
   readonly paragraphId: string;
   readonly renderSourceText: string;
+  readonly textFontProfile: TexTextFontProfile;
   readonly report: ParagraphLayoutReport<"layout">;
   readonly vlistLayout: TexVListLayout<"layout">;
   readonly lineHeightPt: TexLength;
@@ -95,6 +97,7 @@ type TexSharedLayout = {
   readonly vlistLayout: TexVListLayout<"layout">;
   readonly contentWidthPt: TexLength;
   readonly renderFont: ResolvedTexFont;
+  readonly textFontProfile: TexTextFontProfile;
   readonly isSingleNaturalLine: boolean;
   readonly retainedBytes: number;
 };
@@ -408,7 +411,7 @@ function buildTexSharedLayout(params: {
     params.textWidthPt ?? TEX_NATURAL_TEXT_LAYOUT_WIDTH_PT
   );
   const metricProvider = computerModernTexMetricProvider;
-  const textFontProfile = texTextFontProfileForNodeFont(params.font, params.mathFontProfile?.textFontProfile);
+  const textFontProfile = texTextFontProfileForNodeFont(params.font, hasJapaneseText(params.sourceText), params.mathFontProfile?.textFontProfile);
   const renderFont = textFontProfile.resolveTextFont(
     textFontProfile.defaultFontState,
     texLength(params.fontSizePt),
@@ -539,6 +542,7 @@ function buildTexSharedLayout(params: {
     vlistLayout,
     contentWidthPt,
     renderFont,
+    textFontProfile,
     isSingleNaturalLine:
       isNaturalWidthLayout && !hasExplicitLineBreaks() && report.lines.length === 1,
     // Conservative estimate of owned layout structures, excluding shared font
@@ -619,6 +623,7 @@ function buildTexTextCacheEntry(params: {
     lineHeightPt,
     vlistLayout,
     metricProvider: computerModernTexMetricProvider,
+    textFontProfile: shared.textFontProfile,
     alignment: params.requestedAlignment,
   });
 
@@ -641,6 +646,7 @@ function buildTexTextCacheEntry(params: {
     midLineYPt: 0,
     paragraphId,
     renderSourceText: params.sourceText,
+    textFontProfile: shared.textFontProfile,
     report,
     vlistLayout,
     lineHeightPt,
@@ -693,7 +699,7 @@ function resolveTextPayload(entry: CachedRenderEntry): NodeTextRenderPayload {
     const { report, vlistLayout } = resolveTextReports(entry);
     payload = { ...entry.layout.payload, cacheKey: entry.cacheKey, sourceCoordinateSpace: "document",
       body: renderTexParagraphSvgBody(report, { lineHeightPt: entry.layout.lineHeightPt, vlistLayout,
-        metricProvider: computerModernTexMetricProvider, alignment: entry.layout.requestedAlignment }),
+        metricProvider: computerModernTexMetricProvider, textFontProfile: entry.layout.textFontProfile, alignment: entry.layout.requestedAlignment }),
       graphicsPlacements: vlistLayout.graphicsPlacements };
     projectedPayloads.set(entry, payload);
   }
@@ -738,6 +744,7 @@ export function renderTexParagraphDebugSvgBody(params: {
 
 function texTextFontProfileForNodeFont(
   font: TextFontOptions,
+  japanese: boolean,
   baseProfile: TexTextFontProfile = luaLatexDefaultTextFontProfile
 ): TexTextFontProfile {
   const defaultFontState: SimpleTexFontState = {
@@ -748,14 +755,14 @@ function texTextFontProfileForNodeFont(
   };
   return {
     ...baseProfile,
-    fallbackMissingCharacters: false,
+    fallbackMissingCharacters: japanese,
+    japaneseSpacing: japanese,
     defaultFontState,
-    // TikZ nodes throw on missing glyphs so the SVG layer can fall back to
-    // native browser <text> for the whole node when the active font lacks a script.
+    // Keep Japanese runs on the same TeX baseline as adjacent text and formulas.
     resolveTextFont(state, atPt, metricProvider) {
       const { dropMissingCharacters: _drop, fallbackMissingCharacters: _fallback, ...resolved } =
         baseProfile.resolveTextFont(state, atPt, metricProvider);
-      return resolved;
+      return japanese ? { ...resolved, fallbackMissingCharacters: true, japaneseSpacing: true } : resolved;
     },
   };
 }

@@ -74,7 +74,17 @@ function applyLigKernProgram(
     current = null;
   };
 
+  // xeCJK inserts a normal interword space between a Western word and a CJK ideograph.
+  let previousCode: number | undefined;
   for (const char of encoded) {
+    if (font.japaneseSpacing && previousCode !== undefined &&
+        ((isJapaneseLetter(char.code) && isLatinWordCharacter(previousCode)) ||
+         (isLatinWordCharacter(char.code) && isJapaneseLetter(previousCode)))) {
+      emitCurrent();
+      items.push({ kind: "kern", sourceStart: char.sourceStart, sourceEnd: char.sourceStart,
+        width: roundTexPt(tfmToPt(font, font.data.fontdimen.space)) });
+    }
+    previousCode = char.code;
     if (!Object.hasOwn(font.data.chars, String(char.code))) {
       if (font.fallbackMissingCharacters === true) {
         missing.push({ code: char.code, sourceStart: char.sourceStart, sourceEnd: char.sourceEnd });
@@ -136,7 +146,20 @@ function applyLigKernProgram(
   return items;
 }
 
+function isLatinWordCharacter(code: number): boolean {
+  return code < 128 && /[A-Za-z0-9]/u.test(String.fromCharCode(code));
+}
+
+function isJapaneseLetter(code: number): boolean {
+  return code > 127 && /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u.test(String.fromCodePoint(code));
+}
+
 function fallbackGlyphMetric(code: number): { readonly width: number; readonly height: number; readonly depth: number } {
+  // The editor's XeLaTeX export uses Harano Aji. Its kanji occupy one em
+  // and typically extend 0.84 em above and 0.08 em below the baseline.
+  if (isJapaneseLetter(code)) return { width: 1, height: 0.84, depth: 0.08 };
+  if (code === 0x3001 || code === 0x3002) return { width: 1, height: 0.2, depth: 0.082 };
+  if (code === 0xff1a) return { width: 1, height: 0.655, depth: 0 };
   // Combining / zero-width marks take no horizontal advance.
   if (
     (code >= 0x0300 && code <= 0x036f) ||

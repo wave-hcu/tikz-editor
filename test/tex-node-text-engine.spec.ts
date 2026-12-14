@@ -17,6 +17,24 @@ function request(text: string, fontSizePt = 10) {
 }
 
 describe("native TeX node text engine", () => {
+  it.each([
+    ["日本語の図：測定結果", 100, 8.42, 0.83],
+    ["測定値A", 40.83, 8.42, 0.83],
+    ["日本語", 30, 8.38, 0.78],
+  ] as const)("positions %s on the XeLaTeX baseline", async (label, width, ascent, depth) => {
+    // Reference: XeLaTeX, xeCJK, 10 pt HaranoAjiMincho-Regular, natural hbox.
+    const engine = await createTexNodeTextEngine();
+    const measured = engine.measure({ ...request(label), sourceMap: createIdentityMappedText(label, 20).sourceMap })!;
+    expect(measured.width).toBeCloseTo(width, 2);
+    expect(Math.abs(measured.height - (ascent + depth))).toBeLessThan(0.1);
+    const body = engine.renderFromCache(measured.cacheKey)!.body;
+    const baseline = /<text[^>]* y="([\d.]+)"/u.exec(body);
+    expect(Math.abs(Number(baseline?.[1]) - ascent)).toBeLessThan(0.05);
+    expect(body).toContain('data-source-start="20"');
+    expect(body).toContain(label.replace(/A$/u, "") + "</text>");
+    if (label.endsWith("A")) expect(body).toContain("translate(33.33 ");
+  });
+
   it("rebases retained text reports and SVG without changing the previous scene", async () => {
     const engine = await createTexNodeTextEngine();
     const text = String.raw`Alpha $x^2$ and beta`;
