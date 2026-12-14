@@ -98,3 +98,10 @@
     height: 25vh;
   }
 }
+
+.divider {
+  width: 18px;
+  flex: none;
+  border-top: 1px solid currentColor;
+  opacity: 0.65;
+}

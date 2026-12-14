@@ -60,7 +60,8 @@ type ToolbarProps = {
 export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand, menuBar = null }: ToolbarProps) {
   const [customizing, setCustomizing] = useState(false);
   const layout = useSettingsStore(state => state.settings.general.toolbar);
-  const items = useMemo(() => toolbarItems(layout), [layout]);
+  const version = useSettingsStore(state => state.settings.general.toolbarVersion);
+  const items = useMemo(() => toolbarItems(layout, version), [layout, version]);
   const documentId = useEditorStore(s => s.activeDocumentId);
   const drawingSurface = useEditorStore(s => s.documentKind !== "beamer" || parseDocumentRootId(s.activeRootId ?? "") != null);
   const toolMode = useEditorStore((s) => s.toolMode);
@@ -445,7 +446,10 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
 
       <div className={css.group}>
         <NewSlideButton />
-        {items.flatMap((item, index) => {
+        {items.map(item => {
+          if (item.kind === "separator") {
+            return <div key={item.id} role="separator" aria-orientation="vertical" className={css.separator} />;
+          }
           if (item.kind === "chart") return renderChartButton();
           if (item.kind === "shape") {
             const active = toolMode === "addShape" && selectedAddShape === item.shape;
@@ -461,14 +465,10 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
             );
           }
           const tool = item.tool;
-          let button;
-          if (tool.mode === "addBucket") button = renderBucketButton();
-          else if (tool.mode === "addMatrix") button = renderMatrixButton();
-          else if (tool.mode === "addShape") button = renderShapeButton();
-          else button = renderStandardButton(tool);
-          return index > 0 && tool.separatorBefore
-            ? [<div key={`sep-${tool.mode}`} className={css.separator} />, button]
-            : button;
+          if (tool.mode === "addBucket") return renderBucketButton();
+          if (tool.mode === "addMatrix") return renderMatrixButton();
+          if (tool.mode === "addShape") return renderShapeButton();
+          return renderStandardButton(tool);
         })}
         <RenderedTooltip content="Customize Toolbar">
           <button type="button" className={css.btn} aria-label="Customize Toolbar" aria-haspopup="dialog"
