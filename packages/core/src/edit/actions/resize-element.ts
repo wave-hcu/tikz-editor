@@ -346,15 +346,19 @@ export function applyResizeElementAction(
   const preservePathAttachedWidthFloor = isPathAttachedNodeTargetId(parsed.figure.body, resizeTarget.id);
   const preserveExplicitHeightFloor = targetHasOptionKey(resizeTarget, "minimum height");
 
+  // Only swap the TikZ constraints. Candidate scoring stays in local visual axes.
+  const swapAxes = widthResizeStrategy === "minimum-width" && semantic.scene.elements.some(
+    element => element.sourceRef.sourceId === elementId && element.kind === "Path" && element.swappedMinimumAxes
+  );
   const resizeCandidates = buildNodeResizeMutationCandidates({
     widthResizeStrategy,
-    affectsWidth,
-    affectsHeight,
-    requestedWidth,
+    affectsWidth: swapAxes ? affectsHeight : affectsWidth,
+    affectsHeight: swapAxes ? affectsWidth : affectsHeight,
+    requestedWidth: swapAxes ? requestedHeight : requestedWidth,
     requestedTextWidth,
-    requestedHeight,
-    intrinsicWidth,
-    intrinsicHeight,
+    requestedHeight: swapAxes ? requestedWidth : requestedHeight,
+    intrinsicWidth: swapAxes ? intrinsicHeight : intrinsicWidth,
+    intrinsicHeight: swapAxes ? intrinsicWidth : intrinsicHeight,
     preserveExplicitWidthFloor: preserveExplicitWidthFloor && !preservePathAttachedWidthFloor,
     preserveExplicitHeightFloor,
     ...(action.formatPrecision === undefined ? {} : { formatPrecision: action.formatPrecision })

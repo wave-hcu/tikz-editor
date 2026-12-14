@@ -520,7 +520,10 @@ export function makeNodeIsoscelesTriangleElement(
     rotation,
     stretches
   ));
-  return makeNodePolygonElement(sourceId, itemId, corners, style, span, styleChain);
+  const path = makeNodePolygonElement(sourceId, itemId, corners, style, span, styleChain);
+  // PGF measures width along the base, which is vertical for east/west triangles.
+  if (stretches && rotation % 180 === 0) path.swappedMinimumAxes = true;
+  return path;
 }
 
 export function makeNodeKiteElement(
