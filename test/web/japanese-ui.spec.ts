@@ -35,7 +35,7 @@ describe("localized document actions", () => {
     const missing = new Set<string>();
     function visit(items: readonly AppMenuItem[]) {
       for (const item of items) {
-        if (item.kind === "separator") continue;
+        if (item.kind !== "command" && item.kind !== "submenu") continue;
         if (t(item.label) === item.label) missing.add(item.label);
         if (item.kind === "submenu") visit(item.items);
       }
