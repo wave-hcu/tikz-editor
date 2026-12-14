@@ -1,3 +1,4 @@
+import { useTranslate } from "../i18n/useLocale";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import type { UpdateInfo } from "../platform/types";
@@ -20,6 +21,7 @@ type UpdateModalProps = {
 };
 
 export function UpdateModal({ update, phase, isWindows, onInstall, onClose, onLater, onSkip }: UpdateModalProps) {
+  const t = useTranslate();
   const installing = phase.status === "installing";
   const downloadOnly = update.downloadUrl !== undefined;
   const progressLabel =
@@ -46,25 +48,25 @@ export function UpdateModal({ update, phase, isWindows, onInstall, onClose, onLa
       dataTestId="update-modal"
     >
       <Modal.Header
-        title="Update Available"
+        title={t("Update Available")}
         titleId="update-modal-title"
         showCloseButton={!installing}
         {...(installing ? {} : { onClose })}
-        closeAriaLabel="Close update"
+        closeAriaLabel={t("Close update")}
       />
       <Modal.Body>
         <div className={css.summary} data-select="text">
           <div>
-            <span className={css.label}>New version</span>
+            <span className={css.label}>{t("New version")}</span>
             <span className={css.value}>{update.version}</span>
           </div>
           <div>
-            <span className={css.label}>Current version</span>
+            <span className={css.label}>{t("Current version")}</span>
             <span className={css.value}>{update.currentVersion}</span>
           </div>
           {update.date ? (
             <div>
-              <span className={css.label}>Published</span>
+              <span className={css.label}>{t("Published")}</span>
               <span className={css.value}>{formatDate(update.date)}</span>
             </div>
           ) : null}
@@ -78,19 +80,18 @@ export function UpdateModal({ update, phase, isWindows, onInstall, onClose, onLa
 
         {downloadOnly ? (
           <p className={css.instructions} data-select="text">
-            To update, close TikZ Editor and replace its program files with the
-            downloaded ZIP contents. Keep your tikz-editor-data folder.
+            {t("To update, close TikZ Editor and replace its program files with the downloaded ZIP contents. Keep your tikz-editor-data folder.")}
           </p>
         ) : isWindows && phase.status !== "installing" ? (
           <p className={css.warning} data-select="text">
-            Installing on Windows may close the app while the installer runs.
+            {t("Installing on Windows may close the app while the installer runs.")}
           </p>
         ) : null}
 
         {phase.status === "installing" ? (
           <div className={css.progressArea} data-testid="update-install-progress">
             <div className={css.progressHeader}>
-              <span>Downloading update...</span>
+              <span>{t("Downloading update...")}</span>
               {progressLabel ? <span>{progressLabel}</span> : null}
             </div>
             <div className={css.progressTrack}>
@@ -114,7 +115,7 @@ export function UpdateModal({ update, phase, isWindows, onInstall, onClose, onLa
           disabled={installing}
           data-testid="update-skip"
         >
-          Skip this version
+          {t("Skip this version")}
         </Modal.SecondaryButton>
         <div className={css.actions}>
           <Modal.SecondaryButton
@@ -122,14 +123,14 @@ export function UpdateModal({ update, phase, isWindows, onInstall, onClose, onLa
             disabled={installing}
             data-testid="update-later"
           >
-            Later
+            {t("Later")}
           </Modal.SecondaryButton>
           <Modal.PrimaryButton
             onClick={onInstall}
             disabled={installing}
             data-testid="update-install"
           >
-            {phase.status === "failed" ? "Retry" : downloadOnly ? "Download ZIP" : "Install and Relaunch"}
+            {phase.status === "failed" ? t("Retry") : downloadOnly ? t("Download ZIP") : t("Install and Relaunch")}
           </Modal.PrimaryButton>
         </div>
       </Modal.Footer>

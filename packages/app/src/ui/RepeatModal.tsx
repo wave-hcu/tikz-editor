@@ -1,3 +1,4 @@
+import { useTranslate } from "../i18n/useLocale";
 import { Modal } from "./Modal";
 import css from "./RepeatModal.module.css";
 
@@ -34,6 +35,7 @@ export function RepeatModal({
   onClose,
   onConfirm
 }: RepeatModalProps) {
+  const t = useTranslate();
   const confirmDisabled = columns <= 1 && rows <= 1;
 
   return (
@@ -48,18 +50,18 @@ export function RepeatModal({
       className={css.modal ?? ""}
     >
       <Modal.Header
-        title="Repeat"
+        title={t("Repeat")}
         titleId="repeat-modal-title"
         draggable
         showCloseButton
         onClose={onClose}
-        closeAriaLabel="Close repeat dialog"
+        closeAriaLabel={t("Close repeat dialog")}
       />
 
       <Modal.Body padding="compact">
         <div className={css.grid}>
           <label className={css.field}>
-            <span>Columns</span>
+            <span>{t("Columns")}</span>
             <input
               className={css.input}
               data-testid="repeat-columns-input"
@@ -71,7 +73,7 @@ export function RepeatModal({
             />
           </label>
           <label className={css.field}>
-            <span>Rows</span>
+            <span>{t("Rows")}</span>
             <input
               className={css.input}
               data-testid="repeat-rows-input"
@@ -83,7 +85,7 @@ export function RepeatModal({
             />
           </label>
           <label className={css.field}>
-            <span>H Step (cm)</span>
+            <span>{t("H Step (cm)")}</span>
             <input
               className={css.input}
               data-testid="repeat-horizontal-step-input"
@@ -94,7 +96,7 @@ export function RepeatModal({
             />
           </label>
           <label className={css.field}>
-            <span>V Step (cm)</span>
+            <span>{t("V Step (cm)")}</span>
             <input
               className={css.input}
               data-testid="repeat-vertical-step-input"
@@ -108,11 +110,11 @@ export function RepeatModal({
 
         <div className={css.metrics}>
           <div className={css.metricRow}>
-            <span className={css.metricLabel}>Selection</span>
+            <span className={css.metricLabel}>{t("Selection")}</span>
             <strong>{formatMetric(selectionWidthCm)} × {formatMetric(selectionHeightCm)}</strong>
           </div>
           <div className={css.metricRow}>
-            <span className={css.metricLabel}>Gap</span>
+            <span className={css.metricLabel}>{t("Gap")}</span>
             <strong>
               <span data-testid="repeat-horizontal-gap">{formatMetric(horizontalGapCm)}</span>
               {" × "}
@@ -123,13 +125,13 @@ export function RepeatModal({
       </Modal.Body>
 
       <Modal.Footer>
-        <Modal.SecondaryButton onClick={onClose}>Cancel</Modal.SecondaryButton>
+        <Modal.SecondaryButton onClick={onClose}>{t("Cancel")}</Modal.SecondaryButton>
         <Modal.PrimaryButton
           onClick={onConfirm}
           disabled={confirmDisabled}
           data-testid="repeat-confirm-button"
         >
-          Apply
+          {t("Apply")}
         </Modal.PrimaryButton>
       </Modal.Footer>
     </Modal>

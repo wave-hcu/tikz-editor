@@ -1,3 +1,4 @@
+import { useTranslate } from "../i18n/useLocale";
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import type { EmitSvgResult } from "@tikz-editor/core/svg/index";
 import {
@@ -34,6 +35,7 @@ type SvgExportModalProps = {
 };
 
 export function SvgExportModal({ svgResult, onClose }: SvgExportModalProps) {
+  const t = useTranslate();
   const captureOwner = useAsyncOwnership(svgResult);
   const markupVersion = useRef(0);
   const [fileName, setFileName] = useState(rememberedFileName);
@@ -190,11 +192,11 @@ export function SvgExportModal({ svgResult, onClose }: SvgExportModalProps) {
       className={css.dialog ?? ""}
     >
       <Modal.Header
-        title="Export SVG"
+        title={t("Export SVG")}
         titleId="svg-export-title"
         showCloseButton
         onClose={onClose}
-        closeAriaLabel="Close SVG export"
+        closeAriaLabel={t("Close SVG export")}
       />
 
       <Modal.Body padding="none" scroll={false}>
@@ -202,30 +204,30 @@ export function SvgExportModal({ svgResult, onClose }: SvgExportModalProps) {
           <div className={css.previewColumn}>
             <div className={css.previewFrame}>
               {loadingMarkup ? (
-                <div className={css.previewStatus} data-select="text">Preparing SVG export…</div>
+                <div className={css.previewStatus} data-select="text">{t("Preparing SVG export…")}</div>
               ) : loadError ? (
                 <div className={css.previewStatus} data-select="text">{loadError}</div>
               ) : !validation.valid ? (
                 <div className={css.previewStatus} data-select="text">{validation.message}</div>
               ) : previewUrl ? (
-                <img className={css.previewImage} src={previewUrl} alt="SVG export preview" />
+                <img className={css.previewImage} src={previewUrl} alt={t("SVG export preview")} />
               ) : (
-                <div className={css.previewStatus} data-select="text">SVG preview is unavailable in this browser.</div>
+                <div className={css.previewStatus} data-select="text">{t("SVG preview is unavailable in this browser.")}</div>
               )}
             </div>
 
             <div className={css.metaRow} data-select="text">
               <span>{svgResult.viewBox.width.toFixed(1)} × {svgResult.viewBox.height.toFixed(1)}pt</span>
-              <span>{markup.length.toLocaleString()} chars</span>
-              <span>{lineCount.toLocaleString()} lines</span>
-              <span>{hasEdits ? "Edited" : "Generated from render"}</span>
+              <span>{markup.length.toLocaleString()} {t("chars")}</span>
+              <span>{lineCount.toLocaleString()} {t("lines")}</span>
+              <span>{hasEdits ? t("Edited") : t("Generated from render")}</span>
             </div>
           </div>
 
           <div className={css.controlColumn}>
             <div className={css.controls}>
               <label className={css.field}>
-                <span className={css.label}>File name</span>
+                <span className={css.label}>{t("File name")}</span>
                 <input
                   type="text"
                   className={css.input}
@@ -235,7 +237,7 @@ export function SvgExportModal({ svgResult, onClose }: SvgExportModalProps) {
               </label>
 
               <div className={css.field}>
-                <span className={css.label}>SVGO tools</span>
+                <span className={css.label}>{t("SVGO tools")}</span>
                 <div className={css.transformRow}>
                   <Modal.SecondaryButton
                     disabled={loadingMarkup || loadError != null || optimizerState.status !== "ready" || activeTransform != null}
@@ -243,7 +245,7 @@ export function SvgExportModal({ svgResult, onClose }: SvgExportModalProps) {
                       void handleTransform("beautify");
                     }}
                   >
-                    {activeTransform === "beautify" ? "Beautifying…" : "Beautify"}
+                    {activeTransform === "beautify" ? t("Beautifying…") : t("Beautify")}
                   </Modal.SecondaryButton>
                   <Modal.SecondaryButton
                     disabled={loadingMarkup || loadError != null || optimizerState.status !== "ready" || activeTransform != null}
@@ -251,7 +253,7 @@ export function SvgExportModal({ svgResult, onClose }: SvgExportModalProps) {
                       void handleTransform("compress");
                     }}
                   >
-                    {activeTransform === "compress" ? "Compressing…" : "Compress"}
+                    {activeTransform === "compress" ? t("Compressing…") : t("Compress")}
                   </Modal.SecondaryButton>
                   <Modal.GhostButton
                     disabled={loadingMarkup || !hasEdits}
@@ -259,25 +261,25 @@ export function SvgExportModal({ svgResult, onClose }: SvgExportModalProps) {
                       handleMarkupChange(baselineMarkup);
                     }}
                   >
-                    Reset
+                    {t("Reset")}
                   </Modal.GhostButton>
                 </div>
                 {optimizerState.status === "error" ? (
-                  <span className={css.help} data-select="text">SVGO unavailable: {optimizerState.message}</span>
+                  <span className={css.help} data-select="text">{t("SVGO unavailable:")} {optimizerState.message}</span>
                 ) : null}
-                {copyFeedback ? <span className={css.help} data-select="text">{copyFeedback}</span> : null}
+                {copyFeedback ? <span className={css.help} data-select="text">{t(copyFeedback)}</span> : null}
               </div>
             </div>
 
             <label className={css.editorLabel}>
-              <span className={css.label}>SVG code</span>
+              <span className={css.label}>{t("SVG code")}</span>
               <Suspense
                 fallback={(
                   <textarea
                     className={css.textarea}
                     value={markup}
                     spellCheck={false}
-                    aria-label={SVG_CODE_EDITOR_ARIA_LABEL}
+                    aria-label={t(SVG_CODE_EDITOR_ARIA_LABEL)}
                     onChange={(event) => {
                       handleMarkupChange(event.target.value);
                     }}
@@ -286,7 +288,7 @@ export function SvgExportModal({ svgResult, onClose }: SvgExportModalProps) {
               >
                 <SvgCodeEditor
                   value={markup}
-                  ariaLabel={SVG_CODE_EDITOR_ARIA_LABEL}
+                  ariaLabel={t(SVG_CODE_EDITOR_ARIA_LABEL)}
                   onChange={handleMarkupChange}
                 />
               </Suspense>
@@ -297,7 +299,7 @@ export function SvgExportModal({ svgResult, onClose }: SvgExportModalProps) {
 
       <Modal.Footer>
         <Modal.SecondaryButton data-testid="svg-export-cancel" onClick={onClose}>
-          Cancel
+          {t("Cancel")}
         </Modal.SecondaryButton>
         <Modal.SecondaryButton
           data-testid="svg-export-copy"
@@ -306,7 +308,7 @@ export function SvgExportModal({ svgResult, onClose }: SvgExportModalProps) {
             void handleCopy();
           }}
         >
-          {copyPending ? "Copying…" : "Copy SVG"}
+          {copyPending ? t("Copying…") : t("Copy SVG")}
         </Modal.SecondaryButton>
         <Modal.PrimaryButton
           data-testid="svg-export-download"
@@ -315,7 +317,7 @@ export function SvgExportModal({ svgResult, onClose }: SvgExportModalProps) {
             void handleDownload();
           }}
         >
-          {downloadPending ? "Exporting…" : "Download SVG"}
+          {downloadPending ? t("Exporting…") : t("Download SVG")}
         </Modal.PrimaryButton>
       </Modal.Footer>
     </Modal>

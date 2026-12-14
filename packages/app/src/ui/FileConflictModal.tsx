@@ -1,3 +1,4 @@
+import { useTranslate } from "../i18n/useLocale";
 import { Modal } from "./Modal";
 import css from "./UnsavedChangesModal.module.css";
 
@@ -10,6 +11,7 @@ export function FileConflictModal({
   documentTitle: string;
   onChoose: (decision: FileConflictDecision) => void;
 }) {
+  const t = useTranslate();
   return (
     <Modal
       onClose={() => { onChoose("cancel"); }}
@@ -19,24 +21,24 @@ export function FileConflictModal({
       labelledBy="file-conflict-title"
       dataTestId="file-conflict-modal"
     >
-      <Modal.Header title="File Changed on Disk" titleId="file-conflict-title" />
+      <Modal.Header title={t("File Changed on Disk")} titleId="file-conflict-title" />
       <Modal.Body>
         <p className={css.message} data-select="text">
-          The file for &quot;{documentTitle}&quot; changed outside TikZ Editor.
+          {t('The file for "{name}" changed outside TikZ Editor.', { name: documentTitle })}
         </p>
       </Modal.Body>
       <Modal.Footer>
         <Modal.SecondaryButton onClick={() => { onChoose("cancel"); }} data-testid="file-conflict-cancel">
-          Cancel
+          {t("Cancel")}
         </Modal.SecondaryButton>
         <Modal.SecondaryButton onClick={() => { onChoose("reload"); }} data-testid="file-conflict-reload">
-          Reload from Disk
+          {t("Reload from Disk")}
         </Modal.SecondaryButton>
         <Modal.SecondaryButton onClick={() => { onChoose("save-as"); }} data-testid="file-conflict-save-as">
-          Save As
+          {t("Save As")}
         </Modal.SecondaryButton>
         <Modal.DangerButton onClick={() => { onChoose("save-anyway"); }} data-testid="file-conflict-save-anyway">
-          Save Anyway
+          {t("Save Anyway")}
         </Modal.DangerButton>
       </Modal.Footer>
     </Modal>

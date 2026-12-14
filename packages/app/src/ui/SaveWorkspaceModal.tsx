@@ -1,3 +1,4 @@
+import { useTranslate } from "../i18n/useLocale";
 import { useMemo, useState } from "react";
 import { Modal } from "./Modal";
 import { getDockLayoutHandle } from "./DockLayout";
@@ -10,6 +11,7 @@ type SaveWorkspaceModalProps = {
 };
 
 export function SaveWorkspaceModal({ onClose }: SaveWorkspaceModalProps) {
+  const t = useTranslate();
   const [name, setName] = useState("");
   const [pendingOverwriteId, setPendingOverwriteId] = useState<string | null>(null);
   const userWorkspaces = useWorkspaceListStore((s) => s.userWorkspaces);
@@ -65,26 +67,26 @@ export function SaveWorkspaceModal({ onClose }: SaveWorkspaceModalProps) {
         dataTestId="save-workspace-overwrite-modal"
       >
         <Modal.Header
-          title="Overwrite workspace?"
+          title={t("Overwrite workspace?")}
           titleId="save-workspace-modal-title"
           showCloseButton
           onClose={onClose}
-          closeAriaLabel="Close save workspace dialog"
+          closeAriaLabel={t("Close save workspace dialog")}
         />
         <Modal.Body>
           <p className={css.message}>
-            A workspace named &ldquo;{trimmed}&rdquo; already exists. Overwrite it with the current layout?
+            {t("A workspace named “{name}” already exists. Overwrite it with the current layout?", { name: trimmed })}
           </p>
         </Modal.Body>
         <Modal.Footer>
           <Modal.SecondaryButton onClick={() => { setPendingOverwriteId(null); }}>
-            Back
+            {t("Back")}
           </Modal.SecondaryButton>
           <Modal.PrimaryButton
             onClick={confirmOverwrite}
             data-testid="save-workspace-overwrite-confirm"
           >
-            Overwrite
+            {t("Overwrite")}
           </Modal.PrimaryButton>
         </Modal.Footer>
       </Modal>
@@ -100,39 +102,39 @@ export function SaveWorkspaceModal({ onClose }: SaveWorkspaceModalProps) {
     >
       <form onSubmit={onSubmit} className={css.form}>
         <Modal.Header
-          title="Save Workspace As…"
+          title={t("Save Workspace As…")}
           titleId="save-workspace-modal-title"
           showCloseButton
           onClose={onClose}
-          closeAriaLabel="Close save workspace dialog"
+          closeAriaLabel={t("Close save workspace dialog")}
         />
         <Modal.Body>
           <label className={css.field}>
-            <span className={css.fieldLabel}>Name</span>
+            <span className={css.fieldLabel}>{t("Name")}</span>
             <input
               data-testid="save-workspace-name-input"
               autoFocus
               type="text"
               className={css.input}
               value={name}
-              placeholder="My workspace"
+              placeholder={t("My workspace")}
               onChange={(event) => { setName(event.target.value); }}
             />
           </label>
           {reserved ? (
-            <p className={css.warning}>This name is reserved for a built-in workspace.</p>
+            <p className={css.warning}>{t("This name is reserved for a built-in workspace.")}</p>
           ) : existingMatch ? (
-            <p className={css.hint}>Saving will prompt to overwrite &ldquo;{existingMatch.name}&rdquo;.</p>
+            <p className={css.hint}>{t("Saving will prompt to overwrite “{name}”.", { name: existingMatch.name })}</p>
           ) : null}
         </Modal.Body>
         <Modal.Footer>
-          <Modal.SecondaryButton onClick={onClose}>Cancel</Modal.SecondaryButton>
+          <Modal.SecondaryButton onClick={onClose}>{t("Cancel")}</Modal.SecondaryButton>
           <Modal.PrimaryButton
             type="submit"
             disabled={!canSubmit}
             data-testid="save-workspace-confirm"
           >
-            Save
+            {t("Save")}
           </Modal.PrimaryButton>
         </Modal.Footer>
       </form>

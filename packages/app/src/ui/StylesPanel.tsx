@@ -1,3 +1,4 @@
+import { useTranslate } from "../i18n/useLocale";
 import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from "react";
 import type { InspectorProperty, SetPropertyWriteTarget } from "@tikz-editor/core/edit/inspector";
 import { buildPropertyMutationsFromRequest } from "@tikz-editor/core/edit/property-registry";
@@ -57,6 +58,7 @@ const ALL_KEY_SUGGESTIONS: CustomDropdownItem<string>[] = (() => {
 // ── Main component ───────────────────────────────────────────────────────────
 
 export function StylesPanel() {
+  const t = useTranslate();
   const selectedIds = useEditorStore((s) => s.selectedElementIds);
   const activeDocumentId = useEditorStore((s) => s.activeDocumentId);
   const activeRootId = useEditorStore((s) => s.activeRootId);
@@ -399,7 +401,7 @@ export function StylesPanel() {
     return (
       <SidePanel className={css.panel ?? ""}>
         <SidePanel.Content>
-          <p className={css.hint}>Select an element to inspect its style cascade.</p>
+          <p className={css.hint}>{t("Select an element to inspect its style cascade.")}</p>
         </SidePanel.Content>
       </SidePanel>
     );
@@ -409,7 +411,7 @@ export function StylesPanel() {
     return (
       <SidePanel className={css.panel ?? ""}>
         <SidePanel.Content>
-          <p className={css.hint}>Styles are available for a single element, or for multiple selected elements with identical cascades.</p>
+          <p className={css.hint}>{t("Styles are available for a single element, or for multiple selected elements with identical cascades.")}</p>
         </SidePanel.Content>
       </SidePanel>
     );
@@ -419,7 +421,7 @@ export function StylesPanel() {
     return (
       <SidePanel className={css.panel ?? ""}>
         <SidePanel.Content>
-          <p className={css.hint}>Styles data is unavailable for the current selection.</p>
+          <p className={css.hint}>{t("Styles data is unavailable for the current selection.")}</p>
         </SidePanel.Content>
       </SidePanel>
     );
@@ -675,6 +677,7 @@ function RawValueInput({
   disabled: boolean;
   onCommit: (value: string) => void;
 }) {
+  const t = useTranslate();
   const [editing, setEditing] = useState(false);
   const [editText, setEditText] = useState(value);
   const prevValueRef = useRef(value);
@@ -722,7 +725,7 @@ function RawValueInput({
         setEditing(true);
       }}
     >
-      {value || <span className={css.rawValueEmpty}>(empty)</span>}
+      {value || <span className={css.rawValueEmpty}>{t("(empty)")}</span>}
     </button>
   );
 }
@@ -738,6 +741,7 @@ function AddPropertyRow({
   onAdd: (section: StylesCascadeSection, keyName: string) => void;
   onCancel: () => void;
 }) {
+  const t = useTranslate();
   const addableOptions: CustomDropdownItem<string>[] = [
     ...section.addableProperties.map((p) => ({ value: `template:${p.propertyId}`, label: p.label })),
     ...ALL_KEY_SUGGESTIONS
@@ -768,7 +772,7 @@ function AddPropertyRow({
         ariaLabel="New property name"
         value=""
         options={deduped}
-        placeholder="Property name..."
+        placeholder={t("Property name...")}
         onCommit={(keyName) => {
           if (keyName.trim().length > 0) {
             onAdd(section, keyName.trim());

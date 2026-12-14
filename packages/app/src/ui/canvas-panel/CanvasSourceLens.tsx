@@ -1,3 +1,4 @@
+import { useTranslate } from "../../i18n/useLocale";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { scanTexRecovery } from "@tikz-editor/core/text/tex/recovery";
 import css from "./CanvasPanel.module.css";
@@ -40,6 +41,7 @@ function imbalance(text: string): string | null {
 }
 
 export function CanvasSourceLens({ model }: { model: CanvasSourceLensModel }) {
+  const t = useTranslate();
   const [text, setText] = useState(model.initial);
   const field = useRef<HTMLTextAreaElement | null>(null);
   const root = useRef<HTMLDivElement | null>(null);
@@ -103,7 +105,7 @@ export function CanvasSourceLens({ model }: { model: CanvasSourceLensModel }) {
         spellCheck={false}
         autoComplete="off"
         autoCapitalize="off"
-        aria-label="Source"
+        aria-label={t("Source")}
         data-testid="canvas-source-lens-field"
         onChange={(event) => {
           setText(event.target.value);
@@ -112,7 +114,7 @@ export function CanvasSourceLens({ model }: { model: CanvasSourceLensModel }) {
         onKeyDown={handleKeyDown}
       />
       <div className={problem ? css.sourceLensProblem : css.sourceLensHint}>
-        {problem ? `${problem} · Esc closes` : "⏎ done · ⇧⏎ new line"}
+        {problem ? `${problem} · Esc closes` : t("⏎ done · ⇧⏎ new line")}
       </div>
     </div>
   );

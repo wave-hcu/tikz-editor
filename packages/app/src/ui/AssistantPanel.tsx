@@ -1,3 +1,4 @@
+import { useTranslate } from "../i18n/useLocale";
 import { requireArrayValue } from "@tikz-editor/core/utils/collections";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useShallow } from "zustand/react/shallow";
@@ -49,6 +50,7 @@ function logAssistantDebug(message: string, error?: unknown): void {
 }
 
 export function AssistantPanel({ onSubmitPrompt, onInterruptTurn, onNewChat }: AssistantPanelProps) {
+  const t = useTranslate();
   const activeDocumentId = useEditorStore((s) => s.activeDocumentId);
   const assistantApi = getActiveEditorPlatform().assistant;
   const assistantAvailable = typeof assistantApi?.startTurn === "function";
@@ -95,10 +97,10 @@ export function AssistantPanel({ onSubmitPrompt, onInterruptTurn, onNewChat }: A
   }, [assistantState.assistantItems]);
   const dropdownOptions = useMemo<Array<CustomDropdownOption<string>>>(() => (
     [
-      { value: AUTO_MODEL_VALUE, label: "Auto model" },
+      { value: AUTO_MODEL_VALUE, label: t("Auto model") },
       ...modelOptions.map((option) => ({ value: option.id, label: option.label }))
     ]
-  ), [modelOptions]);
+  ), [modelOptions, t]);
   const accountMeta = useMemo(() => summarizeAccountMeta(accountSnapshot), [accountSnapshot]);
   const rateMeta = useMemo(() => summarizeRateMeta(accountSnapshot), [accountSnapshot]);
   const authState = useMemo(() => {
@@ -254,7 +256,7 @@ export function AssistantPanel({ onSubmitPrompt, onInterruptTurn, onNewChat }: A
   }, [assistantApi]);
 
   if (!assistantAvailable) {
-    return <div className={css.empty} data-select="text">Codex assistant is only available in the desktop app.</div>;
+    return <div className={css.empty} data-select="text">{t("Codex assistant is only available in the desktop app.")}</div>;
   }
 
   if (!codexStatusChecked) {
@@ -262,7 +264,7 @@ export function AssistantPanel({ onSubmitPrompt, onInterruptTurn, onNewChat }: A
       <div className={css.empty} data-select="text">
         <div className={css.checkingStatus}>
           <div className={css.spinner} />
-          <span>Checking Codex CLI availability...</span>
+          <span>{t("Checking Codex CLI availability...")}</span>
         </div>
       </div>
     );
@@ -302,7 +304,7 @@ export function AssistantPanel({ onSubmitPrompt, onInterruptTurn, onNewChat }: A
 
     return (
       <div className={css.empty}>
-        <p data-select="text">Codex CLI is not installed.</p>
+        <p data-select="text">{t("Codex CLI is not installed.")}</p>
         {methods.length > 0 ? (
           <div className={css.installButtons}>
             {methods.length === 1 ? (
@@ -313,9 +315,9 @@ export function AssistantPanel({ onSubmitPrompt, onInterruptTurn, onNewChat }: A
                 onClick={() => void handleInstall(requireArrayValue(methods, 0).method)}
               >
                 {installingMethod === requireArrayValue(methods, 0).method ? (
-                  <><div className={css.spinnerInline} /> Installing...</>
+                  <><div className={css.spinnerInline} /> {t("Installing...")}</>
                 ) : (
-                  `Install via ${requireArrayValue(methods, 0).label}`
+                  t("Install via {method}", { method: requireArrayValue(methods, 0).label })
                 )}
               </button>
             ) : (
@@ -328,7 +330,7 @@ export function AssistantPanel({ onSubmitPrompt, onInterruptTurn, onNewChat }: A
                   onClick={() => void handleInstall(method)}
                 >
                   {installingMethod === method ? (
-                    <><div className={css.spinnerInline} /> Installing...</>
+                    <><div className={css.spinnerInline} /> {t("Installing...")}</>
                   ) : (
                     label
                   )}
@@ -337,11 +339,11 @@ export function AssistantPanel({ onSubmitPrompt, onInterruptTurn, onNewChat }: A
             )}
           </div>
         ) : (
-          <p data-select="text">Install manually: <code>npm install -g @openai/codex</code></p>
+          <p data-select="text">{t("Install manually:")} <code>npm install -g @openai/codex</code></p>
         )}
         {methods.length > 1 ? (
           <details className={css.installDetails}>
-            <summary>Show install commands</summary>
+            <summary>{t("Show install commands")}</summary>
             <ul className={css.installCommandList} data-select="text">
               {methods.map(({ method, label, command }) => (
                 <li key={method}><strong>{label}:</strong> <code>{command}</code></li>
@@ -350,9 +352,9 @@ export function AssistantPanel({ onSubmitPrompt, onInterruptTurn, onNewChat }: A
           </details>
         ) : null}
         {detected.hasWsl && methods.length > 1 ? (
-          <p className={css.installHint} data-select="text">WSL uses your default distro.</p>
+          <p className={css.installHint} data-select="text">{t("WSL uses your default distro.")}</p>
         ) : null}
-        {codexStatusError && <p className={css.installError} data-select="text">Could not detect Codex: {codexStatusError}</p>}
+        {codexStatusError && <p className={css.installError} data-select="text">{t("Could not detect Codex:")} {codexStatusError}</p>}
         {installError && <p className={css.installError} data-select="text">{installError}</p>}
         {installOutput && <p className={css.installSuccess} data-select="text">{installOutput}</p>}
       </div>
@@ -360,7 +362,7 @@ export function AssistantPanel({ onSubmitPrompt, onInterruptTurn, onNewChat }: A
   }
 
   if (!assistantState.hasDocument) {
-    return <div className={css.empty} data-select="text">No active document.</div>;
+    return <div className={css.empty} data-select="text">{t("No active document.")}</div>;
   }
 
   const running = assistantState.assistantTurnStatus === "starting" || assistantState.assistantTurnStatus === "inProgress";
@@ -454,17 +456,17 @@ export function AssistantPanel({ onSubmitPrompt, onInterruptTurn, onNewChat }: A
       <SidePanel className={css.panel ?? ""} data-testid="assistant-panel">
         <SidePanel.Content className={css.authRequired ?? ""}>
           <div className={css.authRequiredContent}>
-            <p data-select="text">Sign in to use the assistant.</p>
+            <p data-select="text">{t("Sign in to use the assistant.")}</p>
             <button
               type="button"
               className={css.authButtonLarge}
               onClick={() => void handleLogin()}
               disabled={pendingLoginId !== null}
             >
-              {pendingLoginId ? "Waiting for browser..." : "Sign in with ChatGPT"}
+              {pendingLoginId ? t("Waiting for browser...") : t("Sign in with ChatGPT")}
             </button>
             {pendingLoginId ? (
-              <p className={css.authHint} data-select="text">Complete sign-in in your browser, then return here.</p>
+              <p className={css.authHint} data-select="text">{t("Complete sign-in in your browser, then return here.")}</p>
             ) : null}
             {loginError ? <p className={css.installError} data-select="text">{loginError}</p> : null}
           </div>
@@ -484,7 +486,7 @@ export function AssistantPanel({ onSubmitPrompt, onInterruptTurn, onNewChat }: A
           data-testid="assistant-new-chat"
         >
           <RiAddLine size={14} aria-hidden="true" />
-          <span>New chat</span>
+          <span>{t("New chat")}</span>
         </button>
       </SidePanel.Header>
 
@@ -500,18 +502,18 @@ export function AssistantPanel({ onSubmitPrompt, onInterruptTurn, onNewChat }: A
           shouldStickToBottomRef.current = distanceFromBottom <= 48;
         }}
       >
-        {groupedItems.length === 0 ? <div className={css.empty} data-select="text">Ask for help editing the current figure.</div> : null}
+        {groupedItems.length === 0 ? <div className={css.empty} data-select="text">{t("Ask for help editing the current figure.")}</div> : null}
         {groupedItems.map(({ key, item }) => (
           <AssistantTimelineItem key={key} item={item} />
         ))}
         {assistantState.assistantPendingApprovals.map((approval) => (
           <div key={approval.requestId} className={css.card}>
-            <div className={css.cardTitle}>Approval Required</div>
+            <div className={css.cardTitle}>{t("Approval Required")}</div>
             <ApprovalPreview approval={approval} />
             <div className={css.actions}>
               {approvalActions(approval).map((action) => (
                 <button key={action.value} type="button" onClick={() => void respondToApproval(approval.requestId, action.value)}>
-                  {action.label}
+                  {t(action.label)}
                 </button>
               ))}
             </div>
@@ -556,7 +558,7 @@ export function AssistantPanel({ onSubmitPrompt, onInterruptTurn, onNewChat }: A
                     }}
                     aria-label={`Remove ${attachment.fileName}`}
                   >
-                    Remove
+                    {t("Remove")}
                   </button>
                 </div>
               ))}
@@ -602,7 +604,7 @@ export function AssistantPanel({ onSubmitPrompt, onInterruptTurn, onNewChat }: A
                 }
               })();
             }}
-            placeholder="Ask Codex to edit the current figure..."
+            placeholder={t("Ask Codex to edit the current figure...")}
             disabled={submitting}
             rows={4}
             data-testid="assistant-prompt"
@@ -626,7 +628,7 @@ export function AssistantPanel({ onSubmitPrompt, onInterruptTurn, onNewChat }: A
                 menuHeader={metaLoading ? (
                   <div className={css.dropdownLoading}>
                     <div className={css.spinner} />
-                    <span>Loading models...</span>
+                    <span>{t("Loading models...")}</span>
                   </div>
                 ) : (
                   <div className={css.dropdownMeta} data-select="text">
@@ -640,7 +642,7 @@ export function AssistantPanel({ onSubmitPrompt, onInterruptTurn, onNewChat }: A
                         onClick={(e) => { e.stopPropagation(); void handleLogin(); }}
                         disabled={pendingLoginId !== null}
                       >
-                        {pendingLoginId ? "Waiting for browser..." : "Sign in with ChatGPT"}
+                        {pendingLoginId ? t("Waiting for browser...") : t("Sign in with ChatGPT")}
                       </button>
                     ) : authState.isLoggedIn ? (
                       <button
@@ -649,7 +651,7 @@ export function AssistantPanel({ onSubmitPrompt, onInterruptTurn, onNewChat }: A
                         onClick={(e) => { e.stopPropagation(); void handleLogout(); }}
                         disabled={loggingOut}
                       >
-                        {loggingOut ? "Signing out..." : "Sign out"}
+                        {loggingOut ? t("Signing out...") : t("Sign out")}
                       </button>
                     ) : null}
                   </div>
@@ -664,8 +666,8 @@ export function AssistantPanel({ onSubmitPrompt, onInterruptTurn, onNewChat }: A
               className={css.composerAction}
               type="submit"
               disabled={submitting || (composerAction === "send" && !hasPromptText)}
-              aria-label={composerAction === "stop" ? "Stop assistant" : "Send message"}
-              title={composerAction === "stop" ? "Stop" : "Send"}
+              aria-label={composerAction === "stop" ? t("Stop assistant") : t("Send message")}
+              title={composerAction === "stop" ? t("Stop") : t("Send")}
               data-testid="assistant-send"
             >
               {composerAction === "stop" ? (
@@ -702,6 +704,7 @@ function extractImageFilesFromClipboard(clipboardData: DataTransfer | null): Fil
 }
 
 function AssistantTimelineItem({ item }: { item: AssistantItem }) {
+  const t = useTranslate();
   const [imageExpanded, setImageExpanded] = useState(false);
   if (item.type === "userMessage") {
     const contentList = Array.isArray(item.content) ? item.content : [];
@@ -717,10 +720,10 @@ function AssistantTimelineItem({ item }: { item: AssistantItem }) {
               ))}
             </div>
           ) : null}
-          {normalized.hasAttachment ? <div className={css.attachmentHint}>PNG snapshot attached</div> : null}
+          {normalized.hasAttachment ? <div className={css.attachmentHint}>{t("PNG snapshot attached")}</div> : null}
           {normalized.rawPrompt && normalized.rawPrompt !== normalized.visibleText ? (
             <details className={css.rawPrompt}>
-              <summary className={css.rawPromptSummary}>Expand to see packaging</summary>
+              <summary className={css.rawPromptSummary}>{t("Expand to see packaging")}</summary>
               <pre className={css.detail} data-select="text">{normalized.rawPrompt}</pre>
             </details>
           ) : null}
@@ -740,7 +743,7 @@ function AssistantTimelineItem({ item }: { item: AssistantItem }) {
   if (item.type === "plan") {
     return (
       <div className={css.card}>
-        <div className={css.cardTitle}>Plan</div>
+        <div className={css.cardTitle}>{t("Plan")}</div>
         <div className={css.messageBody} data-select="text">
           <Markdown remarkPlugins={[remarkGfm]}>{asString(item.text)}</Markdown>
         </div>
@@ -767,7 +770,7 @@ function AssistantTimelineItem({ item }: { item: AssistantItem }) {
         <summary>{summarizeCommandExecution(command)}</summary>
         <div className={css.messageBody} data-select="text">
           <div className={css.attachmentHint}>
-            Status: {status}
+            {t("Status:")} {status}
             {typeof item.exitCode === "number" ? ` · exit ${item.exitCode}` : ""}
             {typeof item.durationMs === "number" ? ` · ${item.durationMs}ms` : ""}
           </div>
@@ -794,12 +797,12 @@ function AssistantTimelineItem({ item }: { item: AssistantItem }) {
     return (
       <details className={css.details}>
         <summary>
-          Edited code
+          {t("Edited code")}
           {totals.added > 0 || totals.removed > 0 ? ` +${totals.added} -${totals.removed}` : ""}
         </summary>
         <div className={css.messageBody} data-select="text">
           {summaries.length === 0 ? (
-            <div className={css.attachmentHint}>No diff available.</div>
+            <div className={css.attachmentHint}>{t("No diff available.")}</div>
           ) : (
             summaries.map((change, index) => (
               <div key={`${index}:${change.path ?? "unknown"}`} className={css.diffBlock}>
@@ -838,12 +841,12 @@ function AssistantTimelineItem({ item }: { item: AssistantItem }) {
     const isPngPreview = item.tool === "get_latest_preview_png" || Boolean(previewImage);
     return (
       <details className={css.details}>
-        <summary>{isPngPreview ? "Requested PNG snapshot" : "Requested tool call"}</summary>
+        <summary>{isPngPreview ? t("Requested PNG snapshot") : t("Requested tool call")}</summary>
         <div className={css.messageBody} data-select="text">
           {previewText ? <div className={css.attachmentHint}>{previewText}</div> : null}
           {previewImage ? (
             <img
-              alt="Tool preview"
+              alt={t("Tool preview")}
               src={previewImage}
               className={imageExpanded ? css.toolPreviewImageExpanded : css.toolPreviewImage}
               onClick={() => { setImageExpanded(!imageExpanded); }}
@@ -1025,6 +1028,7 @@ function asString(value: unknown): string {
 }
 
 function ApprovalPreview({ approval }: { approval: AssistantPendingApproval }) {
+  const t = useTranslate();
   if (approval.kind === "command") {
     const command = displayCommand(approval.command);
     const reason = asString(approval.reason);
@@ -1032,9 +1036,9 @@ function ApprovalPreview({ approval }: { approval: AssistantPendingApproval }) {
     return (
       <div className={css.messageBody} data-select="text">
         {reason ? <div>{reason}</div> : null}
-        {command ? <div className={css.attachmentHint}>Command: <code>{command}</code></div> : null}
-        {approval.cwd ? <div className={css.attachmentHint}>CWD: {approval.cwd}</div> : null}
-        {availableDecisions ? <div className={css.attachmentHint}>Choices: {availableDecisions}</div> : null}
+        {command ? <div className={css.attachmentHint}>{t("Command:")} <code>{command}</code></div> : null}
+        {approval.cwd ? <div className={css.attachmentHint}>{t("CWD:")} {approval.cwd}</div> : null}
+        {availableDecisions ? <div className={css.attachmentHint}>{t("Choices:")} {availableDecisions}</div> : null}
       </div>
     );
   }
@@ -1043,7 +1047,7 @@ function ApprovalPreview({ approval }: { approval: AssistantPendingApproval }) {
     return (
       <div className={css.messageBody} data-select="text">
         {approval.reason ? <div>{approval.reason}</div> : null}
-        {approval.grantRoot ? <div className={css.attachmentHint}>Requested root: {approval.grantRoot}</div> : null}
+        {approval.grantRoot ? <div className={css.attachmentHint}>{t("Requested root:")} {approval.grantRoot}</div> : null}
       </div>
     );
   }

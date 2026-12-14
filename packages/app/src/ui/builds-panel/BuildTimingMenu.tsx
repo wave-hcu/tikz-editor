@@ -1,3 +1,4 @@
+import { useTranslate } from "../../i18n/useLocale";
 import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { BeamerBuildTimingAction } from "@tikz-editor/core/beamer/index";
@@ -11,6 +12,7 @@ export function BuildTimingMenu({ anchor, step, onApply, onClose }: {
   onApply: (action: BeamerBuildTimingAction) => void;
   onClose: () => void;
 }) {
+  const t = useTranslate();
   const ref = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState({ x: anchor.x, y: anchor.y });
   useLayoutEffect(() => {
@@ -34,11 +36,11 @@ export function BuildTimingMenu({ anchor, step, onApply, onClose }: {
     };
   }, [anchor, onClose]);
   const actions: { action: BeamerBuildTimingAction; label: string }[] = [
-    { action: "from", label: `Show from step ${step}` },
-    { action: "only", label: `Only on step ${step}` },
-    { action: "through", label: `Show through step ${step}` },
+    { action: "from", label: t("Show from step {step}", { step }) },
+    { action: "only", label: t("Only on step {step}", { step }) },
+    { action: "through", label: t("Show through step {step}", { step }) },
   ];
-  return createPortal(<div ref={ref} className={`${css.root} ${css.menu}`} style={{ left: position.x, top: position.y }} role="menu" aria-label="Overlay timing"
+  return createPortal(<div ref={ref} className={`${css.root} ${css.menu}`} style={{ left: position.x, top: position.y }} role="menu" aria-label={t("Overlay timing")}
     onKeyDown={(event) => {
       const buttons = Array.from(ref.current?.querySelectorAll<HTMLButtonElement>("button") ?? []);
       const current = buttons.findIndex(button => button === document.activeElement);

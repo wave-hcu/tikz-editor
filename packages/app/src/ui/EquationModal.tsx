@@ -1,3 +1,4 @@
+import { useTranslate } from "../i18n/useLocale";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Modal } from "./Modal";
 import css from "./EquationModal.module.css";
@@ -42,6 +43,7 @@ async function ensureMathLiveLoaded(): Promise<void> {
 }
 
 export function EquationModal({ mode, initialLatex = "", onClose, onConfirm, onValueChange }: EquationModalProps) {
+  const t = useTranslate();
   const hostRef = useRef<HTMLDivElement | null>(null);
   const mathFieldRef = useRef<MathFieldElementLike | null>(null);
   const [phase, setPhase] = useState<LibraryPhase>("loading");
@@ -161,22 +163,22 @@ export function EquationModal({ mode, initialLatex = "", onClose, onConfirm, onV
       className={css.dialog ?? ""}
     >
       <Modal.Header
-        title={title}
+        title={t(title)}
         titleId="equation-title"
         draggable
         showCloseButton
         onClose={onClose}
-        closeAriaLabel="Close equation editor"
+        closeAriaLabel={t("Close equation editor")}
       />
 
       <Modal.Body>
-        {phase === "loading" ? <div className={css.status} data-select="text">Loading equation editor…</div> : null}
-        {phase === "error" ? <div className={css.statusError} data-select="text">Failed to load equation editor.</div> : null}
+        {phase === "loading" ? <div className={css.status} data-select="text">{t("Loading equation editor…")}</div> : null}
+        {phase === "error" ? <div className={css.statusError} data-select="text">{t("Failed to load equation editor.")}</div> : null}
         <div className={css.editorHost} ref={hostRef} />
       </Modal.Body>
 
       <Modal.Footer>
-        <Modal.SecondaryButton onClick={onClose}>Cancel</Modal.SecondaryButton>
+        <Modal.SecondaryButton onClick={onClose}>{t("Cancel")}</Modal.SecondaryButton>
         <Modal.PrimaryButton
           disabled={!canConfirm}
           onClick={() => {
@@ -186,7 +188,7 @@ export function EquationModal({ mode, initialLatex = "", onClose, onConfirm, onV
             onConfirm(value);
           }}
         >
-          {confirmLabel}
+          {t(confirmLabel)}
         </Modal.PrimaryButton>
       </Modal.Footer>
     </Modal>

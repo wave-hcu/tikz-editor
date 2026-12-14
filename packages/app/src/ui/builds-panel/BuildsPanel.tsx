@@ -1,3 +1,4 @@
+import { useTranslate } from "../../i18n/useLocale";
 import { requireArrayValue } from "@tikz-editor/core/utils/collections";
 import { RiArrowDownSLine, RiArrowLeftSLine, RiArrowRightSLine, RiMoreLine } from "@remixicon/react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -31,6 +32,7 @@ import { useBuildBoundaryDrag } from "./useBuildBoundaryDrag";
 const PAGE_SIZE = 4;
 
 export function BuildsPanel() {
+  const t = useTranslate();
   const source = useEditorStore((s) => s.source);
   const sourceRevision = useEditorStore((s) => s.sourceRevision);
   const documentId = useEditorStore((s) => s.activeDocumentId);
@@ -173,19 +175,19 @@ export function BuildsPanel() {
     <SidePanel className={inspector.panel ?? ""}>
       {/* The tab already names the panel; the header only appears to page through long step lists. */}
       {model && model.stepCount > PAGE_SIZE ? <SidePanel.Header>
-        Steps
+        {t("Steps")}
         <div className={inspector.multiArrangeGroup}>
-          <button type="button" className={inspector.multiArrangeIconButton} aria-label="Earlier overlay steps" title="Earlier overlay steps" disabled={page === 0} onClick={() => { setPageOverride(page - 1); }}><RiArrowLeftSLine size={14} /></button>
-          <button type="button" className={inspector.multiArrangeIconButton} aria-label="Later overlay steps" title="Later overlay steps" disabled={(page + 1) * PAGE_SIZE >= model.stepCount} onClick={() => { setPageOverride(page + 1); }}><RiArrowRightSLine size={14} /></button>
+          <button type="button" className={inspector.multiArrangeIconButton} aria-label={t("Earlier overlay steps")} title={t("Earlier overlay steps")} disabled={page === 0} onClick={() => { setPageOverride(page - 1); }}><RiArrowLeftSLine size={14} /></button>
+          <button type="button" className={inspector.multiArrangeIconButton} aria-label={t("Later overlay steps")} title={t("Later overlay steps")} disabled={(page + 1) * PAGE_SIZE >= model.stepCount} onClick={() => { setPageOverride(page + 1); }}><RiArrowRightSLine size={14} /></button>
         </div>
       </SidePanel.Header> : null}
       <SidePanel.Content ref={shownRef} className={css.content ?? ""}>
-        {!model ? <p className={inspector.hint}>Select a slide to view its overlays.</p>
-          : model.rows.length === 0 ? <p className={inspector.hint}>No overlays on this slide.</p>
+        {!model ? <p className={inspector.hint}>{t("Select a slide to view its overlays.")}</p>
+          : model.rows.length === 0 ? <p className={inspector.hint}>{t("No overlays on this slide.")}</p>
             : <>
-              <table ref={tableRef} className={css.timeline} aria-label="Slide overlays">
-                <thead><tr><th scope="col">Content</th>{hasTimeline ? steps.map((value) => <th scope="col" key={value}>
-                  <button type="button" aria-label={`Preview step ${value}`} aria-pressed={step === value} onClick={() => { preview(value); }}>{value}</button>
+              <table ref={tableRef} className={css.timeline} aria-label={t("Slide overlays")}>
+                <thead><tr><th scope="col">{t("Content")}</th>{hasTimeline ? steps.map((value) => <th scope="col" key={value}>
+                  <button type="button" aria-label={t("Preview step {step}", { step: value })} aria-pressed={step === value} onClick={() => { preview(value); }}>{value}</button>
                 </th>) : <th scope="col" colSpan={steps.length} />}</tr></thead>
                 <tbody>{model.rows.filter((row) => !ancestors(row).some((parent) => collapsed.has(parent.id))).map((row) => {
                   const parents = ancestors(row);
@@ -195,19 +197,22 @@ export function BuildsPanel() {
                   const range = selected?.id === row.id && !locked ? beamerBuildRange(row) : null;
                   return <tr key={row.id} data-testid="build-row" data-build-id={row.id} data-selected={selected?.id === row.id}>
                     <th scope="row"><div className={css.rowLabel} style={{ paddingLeft: Math.min(parents.length, 5) * 10 }}>
-                      {expandable ? <button type="button" className={`${objects.iconButton} ${css.disclosure}`} aria-label={`${collapsed.has(row.id) ? "Expand" : "Collapse"} ${row.label}`} aria-expanded={!collapsed.has(row.id)} onClick={() => {
+                      {expandable ? <button type="button" className={`${objects.iconButton} ${css.disclosure}`} aria-label={t(collapsed.has(row.id) ? "Expand {name}" : "Collapse {name}", { name: row.label })} aria-expanded={!collapsed.has(row.id)} onClick={() => {
                         setCollapsed((current) => { const next = new Set(current); if (next.has(row.id)) next.delete(row.id); else next.add(row.id); return next; });
                       }}>{collapsed.has(row.id) ? <RiArrowRightSLine size={14} /> : <RiArrowDownSLine size={14} />}</button> : null}
-                      <button type="button" className={`${objects.titleButton} ${css.label}`} title={`${row.label}\nLine ${source.slice(0, row.sourceSpan.from).split("\n").length}`} aria-pressed={selected?.id === row.id} onClick={() => { select(row); }}>
+                      <button type="button" className={`${objects.titleButton} ${css.label}`} title={`${row.label}\n${t("Line {line}", { line: source.slice(0, row.sourceSpan.from).split("\n").length })}`} aria-pressed={selected?.id === row.id} onClick={() => { select(row); }}>
                         <span className={objects.title}>{row.label}</span>
                       </button>
                     </div></th>
                     {row.kind === "list" ? <td colSpan={steps.length} /> : sourceOnly ? <td colSpan={steps.length}>
-                      <button type="button" className={inspector.moreOptionsToggle} onClick={() => { reveal(row); }}>Edit in source</button>
+                      <button type="button" className={inspector.moreOptionsToggle} onClick={() => { reveal(row); }}>{t("Edit in source")}</button>
                     </td> : steps.map((value, index) => {
                       const cell = requireArrayValue(cells, index);
-                      return <td key={value} data-state={cell.visibility} title={`Step ${value}: ${cell.label}`}>
-                        <button type="button" aria-label={`${row.label}, step ${value}: ${cell.label}`} onClick={() => { select(row); preview(value); }}
+                      // A visible alternative contains the author's text, not a status label.
+                      const state = cell.visibility === "visible" && row.command && row.command.branches.length > 1
+                        ? cell.label : t(cell.label);
+                      return <td key={value} data-state={cell.visibility} title={t("Step {step}: {state}", { step: value, state })}>
+                        <button type="button" aria-label={t("{name}, step {step}: {state}", { name: row.label, step: value, state })} onClick={() => { select(row); preview(value); }}
                           onContextMenu={(event) => {
                             if (!canSetTiming(row)) return;
                             event.preventDefault();
@@ -222,8 +227,8 @@ export function BuildsPanel() {
                         </button>
                         {range ? (["start", "end"] as const).filter((boundary) => (boundary === "start" ? range.from : range.to) === value).map((boundary) =>
                           <button key={boundary} type="button" className={css.boundary} data-boundary={boundary} data-row-id={row.id}
-                            aria-label={`${boundary === "start" ? "Start" : "End"} step for ${row.label}`}
-                            title={`${boundary === "start" ? "Start" : "End"} step ${value} · Drag or use arrow keys`}
+                            aria-label={t(boundary === "start" ? "Start step for {name}" : "End step for {name}", { name: row.label })}
+                            title={t(boundary === "start" ? "Start step {step} · Drag or use arrow keys" : "End step {step} · Drag or use arrow keys", { step: value })}
                             onPointerDown={(event) => { beginBoundaryDrag(event, model, row, boundary, steps); }}
                             onClick={(event) => { event.stopPropagation(); }}
                             onKeyDown={(event) => {
@@ -242,14 +247,14 @@ export function BuildsPanel() {
                   </tr>;
                 })}</tbody>
               </table>
-              {hasTimeline ? <div className={css.legend}><span>● Visible</span><span title="Hidden, with its space retained">○ Covered</span><span>— Absent</span></div> : null}
+              {hasTimeline ? <div className={css.legend}><span>{t("● Visible")}</span><span title={t("Hidden, with its space retained")}>{t("○ Covered")}</span><span>{t("— Absent")}</span></div> : null}
             </>}
       </SidePanel.Content>
       {model && selected ? <SidePanel.Footer className={css.details ?? ""}>
-        <section aria-label="Overlay rule">
+        <section aria-label={t("Overlay rule")}>
           <SidePanel.SectionHeader>
             <span className={css.detailTitle} title={selected.label}>{selected.label}</span>
-            {canSetTiming(selected) ? <button type="button" className={objects.iconButton} aria-label="Timing actions" title="Timing actions" aria-haspopup="menu" aria-expanded={openMenu != null}
+            {canSetTiming(selected) ? <button type="button" className={objects.iconButton} aria-label={t("Timing actions")} title={t("Timing actions")} aria-haspopup="menu" aria-expanded={openMenu != null}
               onClick={(event) => { openTimingMenu(selected, step, event.currentTarget); }}><RiMoreLine size={14} /></button> : null}
           </SidePanel.SectionHeader>
           <SidePanel.SectionBody>
@@ -257,16 +262,16 @@ export function BuildsPanel() {
             const patch = beamerBuildSpecPatch(model, selected.id, value);
             applyPatch(patch);
           }} /> : selected.spec ? <div className={inspector.property}>
-            <span className={inspector.propertyLabel}>Steps</span>
-            <output className={css.value} aria-label="Overlay steps">{selected.provenance === "list-default" ? selected.spec.resolved : selected.spec.source.value}</output>
+            <span className={inspector.propertyLabel}>{t("Steps")}</span>
+            <output className={css.value} aria-label={t("Overlay steps")}>{selected.provenance === "list-default" ? selected.spec.resolved : selected.spec.source.value}</output>
           </div> : null}
           {ancestors(selected).map((parent) => <div key={parent.id} className={inspector.property}>
-            <span className={inspector.propertyLabel}>{parent.kind === "list" ? "List default" : "Within"}</span>
+            <span className={inspector.propertyLabel}>{parent.kind === "list" ? t("List default") : t("Within")}</span>
             <button type="button" className={`${inspector.moreOptionsToggle} ${css.owner}`} onClick={() => { select(parent); }}>{parent.label}</button>
           </div>)}
           <div className={css.actions}>
-            <button type="button" className={inspector.moreOptionsToggle} onClick={() => { reveal(selected); }}>Edit in source</button>
-            {firstVisible != null && !steps.includes(firstVisible) ? <button type="button" className={inspector.moreOptionsToggle} onClick={() => { preview(firstVisible); }}>Go to step {firstVisible}</button> : null}
+            <button type="button" className={inspector.moreOptionsToggle} onClick={() => { reveal(selected); }}>{t("Edit in source")}</button>
+            {firstVisible != null && !steps.includes(firstVisible) ? <button type="button" className={inspector.moreOptionsToggle} onClick={() => { preview(firstVisible); }}>{t("Go to step {step}", { step: firstVisible })}</button> : null}
           </div>
           </SidePanel.SectionBody>
         </section>
@@ -278,6 +283,7 @@ export function BuildsPanel() {
 }
 
 function BuildRuleEditor({ value, disabled, onApply }: { value: string; disabled: boolean; onApply: (value: string) => void }) {
+  const t = useTranslate();
   const [draft, setDraft] = useState(value);
   const errorId = useId();
   const skipBlur = useRef(false);
@@ -286,8 +292,8 @@ function BuildRuleEditor({ value, disabled, onApply }: { value: string; disabled
     if (valid && !disabled && draft.trim() !== value) onApply(draft);
   };
   return <div className={inspector.property}>
-    <label className={inspector.propertyLabel} htmlFor={`${errorId}-input`}>Steps</label>
-    <input id={`${errorId}-input`} className={inspector.textInput} aria-label="Overlay steps" value={draft} disabled={disabled} aria-invalid={!valid} aria-describedby={!valid ? errorId : undefined} spellCheck={false} placeholder="2-, 1,3, or 2-4"
+    <label className={inspector.propertyLabel} htmlFor={`${errorId}-input`}>{t("Steps")}</label>
+    <input id={`${errorId}-input`} className={inspector.textInput} aria-label={t("Overlay steps")} value={draft} disabled={disabled} aria-invalid={!valid} aria-describedby={!valid ? errorId : undefined} spellCheck={false} placeholder={t("2-, 1,3, or 2-4")}
       onChange={(event) => { setDraft(event.target.value); }}
       onBlur={() => { if (!skipBlur.current) commit(); skipBlur.current = false; }}
       onKeyDown={(event) => {
@@ -304,6 +310,6 @@ function BuildRuleEditor({ value, disabled, onApply }: { value: string; disabled
         }
       }}
     />
-    {!valid ? <span id={errorId} className={css.error} role="alert">Use steps or ranges, such as 2-, 1,3, or 2-4.</span> : null}
+    {!valid ? <span id={errorId} className={css.error} role="alert">{t("Use steps or ranges, such as 2-, 1,3, or 2-4.")}</span> : null}
   </div>;
 }

@@ -1,3 +1,4 @@
+import { useTranslate } from "../../i18n/useLocale";
 import {
   useEffect,
   useState,
@@ -203,6 +204,7 @@ function CanvasTextFormatToolbar({
   toolbar: CanvasTextFormatToolbarModel;
   sessionKey: string;
 }) {
+  const t = useTranslate();
   const [colorMenuOpen, setColorMenuOpen] = useState(false);
   useEffect(() => {
     setColorMenuOpen(false);
@@ -222,8 +224,8 @@ function CanvasTextFormatToolbar({
             ]
               .filter(Boolean)
               .join(" ")}
-            aria-label={item.label}
-            title={item.label}
+            aria-label={t(item.label)}
+            title={t(item.label)}
             aria-pressed={item.active}
             disabled={item.disabled}
             onPointerDown={keepSessionFocus}
@@ -244,8 +246,8 @@ function CanvasTextFormatToolbar({
                 ]
                   .filter(Boolean)
                   .join(" ")}
-                aria-label="Text color"
-                title="Text color"
+                aria-label={t("Text color")}
+                title={t("Text color")}
                 disabled={toolbar.colorDisabled}
                 onPointerDown={keepSessionFocus}
                 onClick={() => { setColorMenuOpen((open) => !open); }}
@@ -276,7 +278,7 @@ function CanvasTextFormatToolbar({
                         .filter(Boolean)
                         .join(" ")}
                       style={{ background: swatch.css }}
-                      aria-label={`Color ${swatch.name}`}
+                      aria-label={t("Color {name}", { name: swatch.name })}
                       title={swatch.name}
                       onPointerDown={keepSessionFocus}
                       onClick={() => {
@@ -289,8 +291,8 @@ function CanvasTextFormatToolbar({
                   <button
                     type="button"
                     className={css.textEditToolbarSwatchNone}
-                    aria-label="Remove color"
-                    title="Remove color"
+                    aria-label={t("Remove color")}
+                    title={t("Remove color")}
                     onPointerDown={keepSessionFocus}
                     onClick={() => {
                       toolbar.onColor(null);

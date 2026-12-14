@@ -1,3 +1,4 @@
+import { useTranslate } from "../../i18n/useLocale";
 import { useId, useMemo, useRef, useState } from "react";
 import { beamerFrameNotes, checkBeamerNoteBody, editBeamerFrameNote, type BeamerFrameNote, type BeamerNoteBodyProblem } from "@tikz-editor/core/beamer/index";
 import { formatDocumentRootId, parseDocumentRootId } from "@tikz-editor/core/document/root-id";
@@ -14,6 +15,7 @@ import css from "./NotesPanel.module.css";
  * end of the frame.
  */
 export function NotesPanel() {
+  const t = useTranslate();
   const kind = useEditorStore((s) => s.documentKind);
   const source = useEditorStore((s) => s.source);
   const rootId = useEditorStore((s) => s.activeRootId);
@@ -26,8 +28,8 @@ export function NotesPanel() {
   return (
     <SidePanel className={css.panel ?? ""}>
       <SidePanel.Content className={css.content ?? ""}>
-        {kind !== "beamer" ? <p className={inspector.hint}>Speaker notes belong to Beamer slides.</p>
-          : !notes || !frameId ? <p className={inspector.hint}>Select a slide to write its notes.</p>
+        {kind !== "beamer" ? <p className={inspector.hint}>{t("Speaker notes belong to Beamer slides.")}</p>
+          : !notes || !frameId ? <p className={inspector.hint}>{t("Select a slide to write its notes.")}</p>
             : notes.length === 0 ? <NoteField key={`${frameId}:0`} frameId={frameId} index={0} note={null} label={null} locked={locked} />
               : notes.map((note, index) => <NoteField key={`${frameId}:${index}`} frameId={frameId} index={index} note={note}
                 label={labelled ? noteLabel(note) : null} locked={locked} />)}

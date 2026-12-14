@@ -1,3 +1,4 @@
+import { useTranslate } from "../i18n/useLocale";
 import appIcon from "../assets/app-icon-256.png";
 import { Modal } from "./Modal";
 import css from "./AboutModal.module.css";
@@ -13,6 +14,7 @@ type AboutModalProps = {
 };
 
 export function AboutModal({ onClose }: AboutModalProps) {
+  const t = useTranslate();
   return (
     <Modal
       size="sm"
@@ -25,7 +27,7 @@ export function AboutModal({ onClose }: AboutModalProps) {
           <button
             type="button"
             className={css.closeButton}
-            aria-label="Close about dialog"
+            aria-label={t("Close about dialog")}
             onClick={onClose}
           >
             <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
@@ -40,19 +42,19 @@ export function AboutModal({ onClose }: AboutModalProps) {
             <span className={css.titleQualifier}>Web</span>
           </h2>
 
-          <p className={css.version}>Version {APP_VERSION}</p>
+          <p className={css.version}>{t("Version")} {APP_VERSION}</p>
 
           <dl className={css.meta}>
             <div className={css.metaRow}>
-              <dt>Author:</dt>
+              <dt>{t("Author:")}</dt>
               <dd>{APP_AUTHOR}</dd>
             </div>
             <div className={css.metaRow}>
-              <dt>License:</dt>
+              <dt>{t("License:")}</dt>
               <dd>{APP_LICENSE}</dd>
             </div>
             <div className={css.metaRow}>
-              <dt>Website:</dt>
+              <dt>{t("Website:")}</dt>
               <dd>
                 <a href={APP_WEBSITE} target="_blank" rel="noreferrer">
                   {APP_WEBSITE}

@@ -1,3 +1,4 @@
+import { useTranslate } from "../i18n/useLocale";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { RenderTikzToSvgResult } from "@tikz-editor/core/render/index";
 import {
@@ -23,12 +24,12 @@ type CandidatePreview =
 
 type CandidatePreviewMap = Record<string, CandidatePreview>;
 
-function formatFileCount(count: number): string {
-  return `${count} file${count === 1 ? "" : "s"}`;
+function formatFileCount(count: number, t: ReturnType<typeof useTranslate>): string {
+  return t(count === 1 ? "{count} file" : "{count} files", { count });
 }
 
-function formatCandidateCount(count: number): string {
-  return `${count} picture${count === 1 ? "" : "s"}`;
+function formatCandidateCount(count: number, t: ReturnType<typeof useTranslate>): string {
+  return t(count === 1 ? "{count} picture" : "{count} pictures", { count });
 }
 
 function candidateLocation(candidate: ArxivTikzCandidate): string {
@@ -69,6 +70,7 @@ export function OpenFromArxivModal({
   onClose,
   onOpenCandidate
 }: OpenFromArxivModalProps) {
+  const t = useTranslate();
   const [input, setInput] = useState(session.input.length > 0 ? session.input : (session.paper?.id ?? ""));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -209,11 +211,11 @@ export function OpenFromArxivModal({
       className={css.dialog ?? ""}
     >
       <Modal.Header
-        title="Open from arXiv"
+        title={t("Open from arXiv")}
         titleId="open-from-arxiv-title"
         showCloseButton
         onClose={closeModal}
-        closeAriaLabel="Close arXiv dialog"
+        closeAriaLabel={t("Close arXiv dialog")}
       />
       <Modal.Body padding="none">
         <div className={css.layout}>
@@ -232,14 +234,14 @@ export function OpenFromArxivModal({
               onFocus={(event) => { event.currentTarget.select(); }}
               placeholder="1706.03762 or https://arxiv.org/abs/1706.03762"
               disabled={loading}
-              aria-label="arXiv URL or ID"
+              aria-label={t("arXiv URL or ID")}
             />
             <Modal.PrimaryButton
               className={css.loadButton ?? ""}
               disabled={!canLoad}
               onClick={() => { void loadPaper(); }}
             >
-              {loading ? "Loading" : "Open"}
+              {loading ? t("Loading") : t("Open")}
             </Modal.PrimaryButton>
           </form>
 
@@ -250,7 +252,7 @@ export function OpenFromArxivModal({
               <div>
                 <div className={css.paperId}>{session.paper.id}</div>
                 <div className={css.paperMeta}>
-                  {formatFileCount(session.paper.files.length)} · {formatCandidateCount(candidates.length)}
+                  {formatFileCount(session.paper.files.length, t)} · {formatCandidateCount(candidates.length, t)}
                 </div>
               </div>
               <a
@@ -265,7 +267,7 @@ export function OpenFromArxivModal({
           ) : null}
 
           <div className={css.content}>
-            <div className={css.gallery} role="listbox" aria-label="TikZ pictures">
+            <div className={css.gallery} role="listbox" aria-label={t("TikZ pictures")}>
               {candidates.map((candidate, index) => {
                 const selected = selectedCandidate?.id === candidate.id;
                 const preview = previews[candidate.id] ?? { status: "loading" };
@@ -291,7 +293,7 @@ export function OpenFromArxivModal({
                       ) : preview.status === "failed" ? (
                         <span className={css.previewMessage}>{preview.message}</span>
                       ) : (
-                        <span className={css.previewMessage}>Rendering</span>
+                        <span className={css.previewMessage}>{t("Rendering")}</span>
                       )}
                     </span>
                     <span className={css.cardFooter}>
@@ -299,8 +301,8 @@ export function OpenFromArxivModal({
                       {preview.status === "ready" && (preview.errorCount > 0 || preview.warningCount > 0) ? (
                         <span className={preview.errorCount > 0 ? css.errorBadge : css.warningBadge}>
                           {preview.errorCount > 0
-                            ? `${preview.errorCount} error${preview.errorCount === 1 ? "" : "s"}`
-                            : `${preview.warningCount} warning${preview.warningCount === 1 ? "" : "s"}`}
+                            ? t(preview.errorCount === 1 ? "{count} error" : "{count} errors", { count: preview.errorCount })
+                            : t(preview.warningCount === 1 ? "{count} warning" : "{count} warnings", { count: preview.warningCount })}
                         </span>
                       ) : null}
                     </span>
@@ -311,19 +313,19 @@ export function OpenFromArxivModal({
                 );
               })}
               {session.paper && candidates.length === 0 ? (
-                <div className={css.empty}>No tikzpicture environments found.</div>
+                <div className={css.empty}>{t("No tikzpicture environments found.")}</div>
               ) : null}
               {!session.paper && !loading ? (
-                <div className={css.empty}>Enter an arXiv ID to load source files.</div>
+                <div className={css.empty}>{t("Enter an arXiv ID to load source files.")}</div>
               ) : null}
             </div>
           </div>
         </div>
       </Modal.Body>
       <Modal.Footer>
-        <Modal.SecondaryButton onClick={closeModal}>Cancel</Modal.SecondaryButton>
+        <Modal.SecondaryButton onClick={closeModal}>{t("Cancel")}</Modal.SecondaryButton>
         <Modal.PrimaryButton onClick={openSelectedCandidate} disabled={!canOpen}>
-          Open Picture
+          {t("Open Picture")}
         </Modal.PrimaryButton>
       </Modal.Footer>
     </Modal>
