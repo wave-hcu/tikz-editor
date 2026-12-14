@@ -1,3 +1,4 @@
+import { useTranslate } from "../i18n/useLocale";
 import { RiArrowDownSLine, RiAspectRatioLine, RiGridLine } from "@remixicon/react";
 import { useEffect, useSyncExternalStore } from "react";
 import { useEditorStore } from "../store/store";
@@ -27,6 +28,7 @@ const MIN_ZOOM_PERCENT = 25;
 const MAX_ZOOM_PERCENT = 400;
 
 export function StatusBar() {
+  const t = useTranslate();
   const snapshot = useEditorStore((s) => s.snapshot);
   const documentKind = useEditorStore((s) => s.documentKind);
   const presentation = useSyncExternalStore(presentationService.subscribe, presentationService.getState);
@@ -151,7 +153,7 @@ export function StatusBar() {
     activeCanvasDragKind,
     activeSourceScrubSourceId,
     toolMode,
-    getModifierKeyLabels()
+    getModifierKeyLabels(), t
   );
 
   return (
@@ -159,11 +161,11 @@ export function StatusBar() {
       <div className={css.group}>
         {uiNotification && (
           <div className={css.cell} role="alert">
-            <span className={css.error}>{uiNotification.message}</span>
+            <span className={css.error}>{t(uiNotification.message)}</span>
             <button
               type="button"
               className={css.dismissButton}
-              aria-label="Dismiss error"
+              aria-label={t("Dismiss error")}
               onClick={() => { dismissUiNotification(uiNotification.id); }}
             >
               ×
@@ -173,17 +175,17 @@ export function StatusBar() {
 
         {showFigureContext && (
           <div className={css.cell}>
-            <span>{snapshot.deck ? "Slide" : "Figure"} {activeFigureIndex + 1} of {figures.length}</span>
+            <span>{t(snapshot.deck ? "Slide {index} of {total}" : "Figure {index} of {total}", { index: activeFigureIndex + 1, total: figures.length })}</span>
           </div>
         )}
 
         <div className={css.cell}>
-          <span>{elementCount} object{elementCount === 1 ? "" : "s"}</span>
+          <span>{t(elementCount === 1 ? "{count} object" : "{count} objects", { count: elementCount })}</span>
         </div>
 
         {selectedCount > 0 && (
           <div className={css.cell}>
-            <span>{selectedCount} selected</span>
+            <span>{t("{count} selected", { count: selectedCount })}</span>
           </div>
         )}
 
@@ -207,14 +209,14 @@ export function StatusBar() {
         )}
 
         {textContext && textContext.crumbs.length > 0 && (
-          <div className={css.cell} data-testid="canvas-text-breadcrumb" aria-label="Caret context" data-keeps-text-session>
+          <div className={css.cell} data-testid="canvas-text-breadcrumb" aria-label={t("Caret context")} data-keeps-text-session>
             {textContext.crumbs.map((crumb, index) => (
               <span key={index} className={css.crumbItem}>
                 {index > 0 && <span className={css.crumbSeparator}>›</span>}
                 <button
                   type="button"
                   className={css.crumb}
-                  title={`Select ${crumb}`}
+                  title={t("Select {name}", { name: crumb })}
                   // Keep keyboard focus in the editing session.
                   onPointerDown={(event) => { event.preventDefault(); }}
                   onMouseDown={(event) => { event.preventDefault(); }}
@@ -235,13 +237,13 @@ export function StatusBar() {
 
         {canvasStatusHint && (
           <div className={css.cell}>
-            <span className={css.hint}>{canvasStatusHint}</span>
+            <span className={css.hint}>{t(canvasStatusHint)}</span>
           </div>
         )}
 
         {modifierHint && (
           <div className={css.cell}>
-            <span className={css.label}>Modifiers:</span>
+            <span className={css.label}>{t("Modifiers:")}</span>
             <span className={css.hint}>{modifierHint}</span>
           </div>
         )}
@@ -252,7 +254,7 @@ export function StatusBar() {
       <div className={css.group}>
         {currentDocument?.dirty && (
           <div className={css.cell}>
-            <span>Unsaved</span>
+            <span>{t("Unsaved")}</span>
           </div>
         )}
 
@@ -260,39 +262,39 @@ export function StatusBar() {
           <div className={css.cell}>
             <span className={css.warning}>
               {currentDocument.externalChangeStatus === "changed"
-                ? "Changed on disk"
+                ? t("Changed on disk")
                 : currentDocument.externalChangeStatus === "missing"
-                  ? "File missing"
+                  ? t("File missing")
                   : currentDocument.externalChangeStatus === "permission-needed"
-                    ? "File permission needed"
-                    : "File sync error"}
+                    ? t("File permission needed")
+                    : t("File sync error")}
             </span>
           </div>
         ) : null}
 
         {pendingRequestId && (
           <div className={css.cell}>
-            <span>Computing...</span>
+            <span>{t("Computing...")}</span>
           </div>
         )}
 
         {errorCount > 0 && (
           <div className={css.cell}>
-            <span className={css.error}>{errorCount} error{errorCount !== 1 ? "s" : ""}</span>
+            <span className={css.error}>{t(errorCount === 1 ? "{count} error" : "{count} errors", { count: errorCount })}</span>
           </div>
         )}
 
         {warnCount > 0 && (
           <div className={css.cell}>
-            <span className={css.warning}>{warnCount} warning{warnCount !== 1 ? "s" : ""}</span>
+            <span className={css.warning}>{t(warnCount === 1 ? "{count} warning" : "{count} warnings", { count: warnCount })}</span>
           </div>
         )}
 
-        <RenderedTooltip content={showGrid ? "Hide grid" : "Show grid"}>
+        <RenderedTooltip content={showGrid ? t("Hide grid") : t("Show grid")}>
           <button
             type="button"
             className={[css.iconButton, showGrid ? css.iconButtonActive : ""].filter(Boolean).join(" ")}
-            aria-label={showGrid ? "Hide grid" : "Show grid"}
+            aria-label={showGrid ? t("Hide grid") : t("Show grid")}
             aria-pressed={showGrid}
             onClick={() => { dispatch({ type: "TOGGLE_CANVAS_AID", aid: "grid" }); }}
           >
@@ -300,11 +302,11 @@ export function StatusBar() {
           </button>
         </RenderedTooltip>
 
-        <RenderedTooltip content="Fit to content">
+        <RenderedTooltip content={t("Fit to content")}>
           <button
             type="button"
             className={[css.iconButton, fitToContentModeActive ? css.iconButtonActive : ""].filter(Boolean).join(" ")}
-            aria-label="Fit to content"
+            aria-label={t("Fit to content")}
             aria-pressed={fitToContentModeActive}
             onClick={toggleFitToContent}
           >
@@ -313,12 +315,12 @@ export function StatusBar() {
         </RenderedTooltip>
 
         {documentKind === "beamer" && (!poster || presentation.snapshot) ? (
-          <RenderedTooltip content={presentation.snapshot ? "Show Presenter View" : "Present from Current Slide"}>
+          <RenderedTooltip content={presentation.snapshot ? t("Show Presenter View") : t("Present from Current Slide")}>
             <button
               type="button"
               className={css.iconButton}
               data-testid="status-present-button"
-              aria-label={presentation.snapshot ? "Show Presenter View" : "Present from Current Slide"}
+              aria-label={presentation.snapshot ? t("Show Presenter View") : t("Present from Current Slide")}
               onClick={() => {
                 if (presentation.snapshot) presentationService.command({ type: "show-presenter" });
                 else launchPresentation("current");
@@ -339,7 +341,7 @@ export function StatusBar() {
           max={maxZoomPercent}
           step={1}
           value={sliderZoomPercent}
-          aria-label="Zoom"
+          aria-label={t("Zoom")}
           onChange={(event) => { requestZoomPercent(Number(event.currentTarget.value)); }}
         />
 
@@ -347,7 +349,7 @@ export function StatusBar() {
           <select
             className={css.zoomSelect}
             value={String(zoomPercent)}
-            aria-label="Zoom percentage"
+            aria-label={t("Zoom percentage")}
             onChange={(event) => { requestZoomPercent(Number(event.currentTarget.value)); }}
           >
             {zoomOptions.map((level) => (
@@ -369,40 +371,41 @@ function resolveModifierHint(
   activeCanvasDragKind: CanvasDragKind | null,
   activeSourceScrubSourceId: string | null,
   toolMode: ToolMode,
-  keys: ModifierKeyLabels
+  keys: ModifierKeyLabels,
+  t: ReturnType<typeof useTranslate>
 ): string | null {
   if (activeSourceScrubSourceId) {
-    return `${keys.shift} adjust numbers more slowly · ${keys.alt} adjust numbers faster`;
+    return t("{shift} adjust numbers more slowly · {alt} adjust numbers faster", keys);
   }
 
   switch (activeCanvasDragKind) {
     case "rotate":
-      return `${keys.shift} snap to 15° increments · ${keys.primary} ignore snapping · ${keys.alt} rotate around center`;
+      return t("{shift} snap to 15° increments · {primary} ignore snapping · {alt} rotate around center", keys);
     case "resize":
-      return `${keys.shift} keep proportions`;
+      return t("{shift} keep proportions", keys);
     case "element":
-      return `${keys.primary} ignore snapping`;
+      return t("{primary} ignore snapping", keys);
     case "handle":
-      return `${keys.primary} ignore snapping`;
+      return t("{primary} ignore snapping", keys);
     case "tool-create":
-      return resolveToolCreateModifierHint(toolMode, keys);
+      return resolveToolCreateModifierHint(toolMode, keys, t);
     case "marquee":
-      return `${keys.shift} or ${keys.primary} add to selection`;
+      return t("{shift} or {primary} add to selection", keys);
     case "pan":
     case null:
       return null;
   }
 }
 
-function resolveToolCreateModifierHint(toolMode: ToolMode, keys: ModifierKeyLabels): string {
-  const snapHint = `${keys.primary} ignore snapping`;
+function resolveToolCreateModifierHint(toolMode: ToolMode, keys: ModifierKeyLabels, t: ReturnType<typeof useTranslate>): string {
+  const snapHint = t("{primary} ignore snapping", keys);
   switch (toolMode) {
     case "addRect":
-      return `${keys.shift} draw a square · ${snapHint}`;
+      return t("{shift} draw a square · {snapHint}", { ...keys, snapHint });
     case "addEllipse":
-      return `${keys.shift} draw a circle · ${snapHint}`;
+      return t("{shift} draw a circle · {snapHint}", { ...keys, snapHint });
     case "addGrid":
-      return `${keys.shift} draw a square grid · ${snapHint}`;
+      return t("{shift} draw a square grid · {snapHint}", { ...keys, snapHint });
     case "select":
     case "magnify":
     case "addBucket":

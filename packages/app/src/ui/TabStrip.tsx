@@ -1,3 +1,4 @@
+import { useTranslate } from "../i18n/useLocale";
 import { useCallback, useRef, useState } from "react";
 import { useEditorStore } from "../store/store";
 import css from "./TabStrip.module.css";
@@ -20,6 +21,7 @@ export function TabStrip({
 }: {
   onRequestCloseDocument?: (documentId: string) => void;
 } = {}) {
+  const t = useTranslate();
   const documents = useEditorStore((s) => s.documents);
   const tabOrder = useEditorStore((s) => s.tabOrder);
   const activeDocumentId = useEditorStore((s) => s.activeDocumentId);
@@ -37,7 +39,7 @@ export function TabStrip({
       : tabOrder;
 
   return (
-    <div className={css.strip} role="tablist" aria-label="Documents" data-testid="tab-strip" data-select="chrome">
+    <div className={css.strip} role="tablist" aria-label={t("Documents")} data-testid="tab-strip" data-select="chrome">
       {previewOrder.map((id) => {
         const doc = documents[id];
         if (!doc) {
@@ -78,14 +80,14 @@ export function TabStrip({
             >
               <span className={css.title}>{doc.title}</span>
               {doc.dirty ? (
-                <svg className={css.dirty} width="6" height="6" viewBox="0 0 6 6" aria-label="Unsaved changes">
-                  <title>Unsaved changes</title>
+                <svg className={css.dirty} width="6" height="6" viewBox="0 0 6 6" aria-label={t("Unsaved changes")}>
+                  <title>{t("Unsaved changes")}</title>
                   <circle cx="3" cy="3" r="3" />
                 </svg>
               ) : null}
               {doc.externalChangeStatus !== "none" ? (
-                <svg className={css.externalChange} width="7" height="7" viewBox="0 0 7 7" aria-label="File changed on disk">
-                  <title>File changed on disk</title>
+                <svg className={css.externalChange} width="7" height="7" viewBox="0 0 7 7" aria-label={t("File changed on disk")}>
+                  <title>{t("File changed on disk")}</title>
                   <path d="M3.5 0 7 7H0Z" />
                 </svg>
               ) : null}
@@ -95,7 +97,7 @@ export function TabStrip({
                 type="button"
                 ref={infoId === id ? infoAnchor : undefined}
                 className={[css.infoCaret, infoId === id ? css.infoCaretOpen : ""].filter(Boolean).join(" ")}
-                aria-label={`About ${doc.title}`}
+                aria-label={t("About {name}", { name: doc.title })}
                 aria-haspopup="dialog"
                 aria-expanded={infoId === id}
                 data-testid={`tab-info-${id}`}
@@ -109,7 +111,7 @@ export function TabStrip({
             <button
               type="button"
               className={css.close}
-              aria-label={`Close ${doc.title}`}
+              aria-label={t("Close {name}", { name: doc.title })}
               onClick={() => {
                 if (onRequestCloseDocument) {
                   onRequestCloseDocument(id);
@@ -131,7 +133,7 @@ export function TabStrip({
         type="button"
         className={css.add}
         onClick={() => { dispatch(useEditorStore.getState().documentKind === "beamer" ? { type: "NEW_DOCUMENT", source: NEW_BEAMER_SOURCE } : { type: "NEW_DOCUMENT" }); }}
-        aria-label="New document"
+        aria-label={t("New document")}
         data-testid="tab-new"
       >
         <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">

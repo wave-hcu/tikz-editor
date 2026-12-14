@@ -1,3 +1,4 @@
+import { useTranslate } from "../i18n/useLocale";
 import type { TikzOpenExample } from "./examples/open-example-catalog";
 import { GENERATED_OPEN_EXAMPLE_PREVIEWS } from "./examples/generated-open-example-previews";
 import { Modal } from "./Modal";
@@ -10,6 +11,7 @@ type OpenExampleModalProps = {
 };
 
 export function OpenExampleModal({ examples, onClose, onSelectExample }: OpenExampleModalProps) {
+  const t = useTranslate();
   return (
     <Modal
       onClose={onClose}
@@ -19,11 +21,11 @@ export function OpenExampleModal({ examples, onClose, onSelectExample }: OpenExa
       className={css.dialog ?? ""}
     >
       <Modal.Header
-        title="Open Example"
+        title={t("Open Example")}
         titleId="open-example-title"
         showCloseButton
         onClose={onClose}
-        closeAriaLabel="Close open example dialog"
+        closeAriaLabel={t("Close open example dialog")}
       />
       <Modal.Body padding="none">
         <div className={css.grid}>
@@ -46,7 +48,7 @@ export function OpenExampleModal({ examples, onClose, onSelectExample }: OpenExa
                     />
                   ) : (
                     <div className={css.previewFallback}>
-                      <span>Preview unavailable</span>
+                      <span>{t("Preview unavailable")}</span>
                     </div>
                   )}
                 </div>
@@ -61,9 +63,9 @@ export function OpenExampleModal({ examples, onClose, onSelectExample }: OpenExa
                   </div>
                   {preview && (preview.errorCount > 0 || preview.warningCount > 0) ? (
                     <p className={css.diagnostics}>
-                      {preview.errorCount} error{preview.errorCount === 1 ? "" : "s"}
+                      {t(preview.errorCount === 1 ? "{count} error" : "{count} errors", { count: preview.errorCount })}
                       {" · "}
-                      {preview.warningCount} warning{preview.warningCount === 1 ? "" : "s"}
+                      {t(preview.warningCount === 1 ? "{count} warning" : "{count} warnings", { count: preview.warningCount })}
                     </p>
                   ) : null}
                 </div>

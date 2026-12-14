@@ -1,3 +1,4 @@
+import { useTranslate } from "../i18n/useLocale";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { EmitSvgResult } from "@tikz-editor/core/svg/index";
 import {
@@ -37,6 +38,7 @@ type PngExportModalProps = {
 };
 
 export function PngExportModal({ svgResult, onClose }: PngExportModalProps) {
+  const t = useTranslate();
   const [dpiInput, setDpiInput] = useState(rememberedDpi);
   const [transparentBackground, setTransparentBackground] = useState(rememberedTransparentBackground);
   const [preview, setPreview] = useState<PreviewState>({
@@ -205,11 +207,11 @@ export function PngExportModal({ svgResult, onClose }: PngExportModalProps) {
       className={css.dialog ?? ""}
     >
       <Modal.Header
-        title="Export PNG"
+        title={t("Export PNG")}
         titleId="png-export-title"
         showCloseButton
         onClose={onClose}
-        closeAriaLabel="Close PNG export"
+        closeAriaLabel={t("Close PNG export")}
       />
 
       <Modal.Body padding="none" scroll={false}>
@@ -229,16 +231,16 @@ export function PngExportModal({ svgResult, onClose }: PngExportModalProps) {
                       previewDisplay.isRefreshing ? css.previewImageRefreshing : ""
                     ].filter(Boolean).join(" ")}
                     src={previewDisplay.url}
-                    alt="PNG export preview"
+                    alt={t("PNG export preview")}
                   />
                   {previewDisplay.isRefreshing && showRefreshOverlay ? (
-                    <div className={css.previewOverlay} data-select="text">Rendering preview…</div>
+                    <div className={css.previewOverlay} data-select="text">{t("Rendering preview…")}</div>
                   ) : null}
                 </div>
               ) : (
                 <div className={css.previewStatus} data-select="text">
                   {preview.status === "loading"
-                    ? "Rendering preview…"
+                    ? t("Rendering preview…")
                     : preview.status === "error"
                       ? preview.message
                       : "Preview unavailable."}
@@ -250,10 +252,10 @@ export function PngExportModal({ svgResult, onClose }: PngExportModalProps) {
                 <>
                   <span>{previewDisplay.pixelWidth} × {previewDisplay.pixelHeight}px</span>
                   <span>{previewDisplay.dpi} DPI</span>
-                  <span>{transparentBackground ? "Transparent background" : "White background"}</span>
+                  <span>{transparentBackground ? t("Transparent background") : t("White background")}</span>
                 </>
               ) : (
-                <span>PNG preview updates as you change the export settings.</span>
+                <span>{t("PNG preview updates as you change the export settings.")}</span>
               )}
             </div>
           </div>
@@ -279,7 +281,7 @@ export function PngExportModal({ svgResult, onClose }: PngExportModalProps) {
                 value={dpiInput}
                 onChange={(event) => { setDpiInput(event.target.value); }}
               />
-              <span className={css.help}>Canvas export uses the selected DPI to choose the PNG pixel size.</span>
+              <span className={css.help}>{t("Canvas export uses the selected DPI to choose the PNG pixel size.")}</span>
             </label>
 
             <label className={css.checkboxRow}>
@@ -289,28 +291,28 @@ export function PngExportModal({ svgResult, onClose }: PngExportModalProps) {
                 onChange={(event) => { setTransparentBackground(event.target.checked); }}
               />
               <span className={css.checkboxText}>
-                <span className={css.label}>Transparent background</span>
-                <span className={css.helpBlock}>Turn this off to flatten the image onto solid white.</span>
+                <span className={css.label}>{t("Transparent background")}</span>
+                <span className={css.helpBlock}>{t("Turn this off to flatten the image onto solid white.")}</span>
               </span>
             </label>
 
             <div className={css.summary}>
               <div className={css.summaryRow}>
-                <span>Canvas size</span>
+                <span>{t("Canvas size")}</span>
                 <span>
                   {(previewDisplay?.pixelWidth ?? Math.max(1, Math.ceil(svgResult.viewBox.width * (effectiveDpi / 72))))} ×{" "}
                   {(previewDisplay?.pixelHeight ?? Math.max(1, Math.ceil(svgResult.viewBox.height * (effectiveDpi / 72))))}px
                 </span>
               </div>
               <div className={css.summaryRow}>
-                <span>Source bounds</span>
+                <span>{t("Source bounds")}</span>
                 <span>
                   {svgResult.viewBox.width.toFixed(1)} × {svgResult.viewBox.height.toFixed(1)}pt
                 </span>
               </div>
               <div className={css.summaryRow}>
-                <span>Background</span>
-                <span>{transparentBackground ? "Alpha preserved" : "Opaque white"}</span>
+                <span>{t("Background")}</span>
+                <span>{transparentBackground ? t("Alpha preserved") : t("Opaque white")}</span>
               </div>
             </div>
           </form>
@@ -319,7 +321,7 @@ export function PngExportModal({ svgResult, onClose }: PngExportModalProps) {
 
       <Modal.Footer>
         <Modal.SecondaryButton data-testid="png-export-cancel" onClick={onClose}>
-          Cancel
+          {t("Cancel")}
         </Modal.SecondaryButton>
         <Modal.PrimaryButton
           data-testid="png-export-download"
@@ -328,7 +330,7 @@ export function PngExportModal({ svgResult, onClose }: PngExportModalProps) {
             void handleExport();
           }}
         >
-          {downloadPending ? "Exporting…" : "Export PNG"}
+          {downloadPending ? t("Exporting…") : t("Export PNG")}
         </Modal.PrimaryButton>
       </Modal.Footer>
     </Modal>

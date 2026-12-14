@@ -1,3 +1,4 @@
+import { useTranslate } from "../i18n/useLocale";
 import { useRef, useState } from "react";
 import { Modal } from "./Modal";
 import { useWorkspaceListStore } from "../store/workspace-list-store";
@@ -9,6 +10,7 @@ type ManageWorkspacesModalProps = {
 };
 
 export function ManageWorkspacesModal({ onClose }: ManageWorkspacesModalProps) {
+  const t = useTranslate();
   const userWorkspaces = useWorkspaceListStore((s) => s.userWorkspaces);
   const renameWorkspace = useWorkspaceListStore((s) => s.renameWorkspace);
   const deleteWorkspace = useWorkspaceListStore((s) => s.deleteWorkspace);
@@ -56,7 +58,7 @@ export function ManageWorkspacesModal({ onClose }: ManageWorkspacesModalProps) {
   function onDelete(id: string, name: string): void {
     const confirmFn = (globalThis as { confirm?: (message?: string) => boolean }).confirm;
     const ok = typeof confirmFn === "function"
-      ? confirmFn(`Delete workspace “${name}”?`)
+      ? confirmFn(t("Delete workspace “{name}”?", { name }))
       : true;
     if (!ok) return;
     deleteWorkspace(id);
@@ -91,16 +93,16 @@ export function ManageWorkspacesModal({ onClose }: ManageWorkspacesModalProps) {
       dataTestId="manage-workspaces-modal"
     >
       <Modal.Header
-        title="Manage Workspaces"
+        title={t("Manage Workspaces")}
         titleId="manage-workspaces-modal-title"
         showCloseButton
         onClose={onClose}
-        closeAriaLabel="Close manage workspaces dialog"
+        closeAriaLabel={t("Close manage workspaces dialog")}
       />
       <Modal.Body>
         {userWorkspaces.length === 0 ? (
           <p className={css.empty}>
-            No custom workspaces yet. Use <em>View → Save Workspace As…</em> to save the current layout.
+            {t("No custom workspaces yet. Use View → Save Workspace As… to save the current layout.")}
           </p>
         ) : (
           <ul className={css.list}>
@@ -149,7 +151,7 @@ export function ManageWorkspacesModal({ onClose }: ManageWorkspacesModalProps) {
                         onClick={() => { startRename(ws.id, ws.name); }}
                         data-testid={`manage-workspaces-rename-${ws.id}`}
                       >
-                        Rename
+                        {t("Rename")}
                       </button>
                     )}
                     <button
@@ -158,7 +160,7 @@ export function ManageWorkspacesModal({ onClose }: ManageWorkspacesModalProps) {
                       onClick={() => { onDelete(ws.id, ws.name); }}
                       data-testid={`manage-workspaces-delete-${ws.id}`}
                     >
-                      Delete
+                      {t("Delete")}
                     </button>
                   </div>
                 </li>
@@ -166,7 +168,7 @@ export function ManageWorkspacesModal({ onClose }: ManageWorkspacesModalProps) {
             })}
           </ul>
         )}
-        {renameError ? <p className={css.warning}>{renameError}</p> : null}
+        {renameError ? <p className={css.warning}>{t(renameError)}</p> : null}
       </Modal.Body>
     </Modal>
   );
