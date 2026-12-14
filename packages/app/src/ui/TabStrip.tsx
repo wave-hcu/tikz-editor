@@ -33,7 +33,8 @@ export function TabStrip({
 
   const activeTab = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    activeTab.current?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    const tab = activeTab.current;
+    if (tab && typeof tab.scrollIntoView === "function") tab.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [activeDocumentId]);
 
   useEffect(() => {
