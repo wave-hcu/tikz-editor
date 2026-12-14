@@ -18,6 +18,35 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("prepared edit geometry", () => {
   it.each([
+    ["path:0", String.raw`\node[draw,isosceles triangle,isosceles triangle stretches,minimum width=40pt,minimum height=60pt] at (2,1) {};`],
+    ["scope:0", String.raw`\begin{scope}
+      \node[draw,minimum width=20pt,minimum height=10pt] at (10pt,5pt) {};
+      \node[draw,minimum width=20pt,minimum height=10pt] at (40pt,25pt) {};
+    \end{scope}`]
+  ])("keeps the initial left edge fixed through repeated right-handle previews on %s", (elementId, body) => {
+    const geometry = prepare(body);
+    const bounds = (source: string) => {
+      const scene = evaluator.evaluateTikzFigure(parseTikz(source).figure, source).scene;
+      const boxes = [...collectSourceWorldBounds(scene.elements).values()];
+      return { minX: Math.min(...boxes.map(b => b.minX)), maxX: Math.max(...boxes.map(b => b.maxX)) };
+    };
+    const initial = bounds(geometry.source);
+    let current = geometry.source;
+    for (const dx of [15, -5, 0]) {
+      const result = applyEditAction(current, [], {
+        kind: "resizeElement", elementId, role: "right", newWorld: wp(initial.maxX + dx, 0)
+      }, { geometry, parseOptions: { propertyWriteMode: "drag-frame" } });
+      if (result.kind !== "success") throw new Error(JSON.stringify(result));
+      expectPatchesReconstructSource(current, result);
+      current = result.newSource;
+      const next = bounds(current);
+      expect(next.minX).toBeCloseTo(initial.minX, 2);
+      expect(next.maxX).toBeCloseTo(initial.maxX + dx, 2);
+    }
+    expect(current).toBe(geometry.source);
+  });
+
+  it.each([
     String.raw`\node[draw,minimum width=2cm,minimum height=1cm] {Hello};`,
     String.raw`\node[draw,circle,minimum size=2cm] {Hello};`,
     String.raw`\node[draw,diamond,minimum width=2cm] {Hello};`,

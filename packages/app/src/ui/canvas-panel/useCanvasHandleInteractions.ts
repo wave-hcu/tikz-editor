@@ -345,7 +345,7 @@ export function useCanvasHandleInteractions(args: UseCanvasHandleInteractionsArg
       const normalizedRole = normalizeResizeRoleForNodeShapeFrame(
         role,
         initialFrame,
-        pathElement != null && pathShapeHint == null
+        pathElement != null && !pathElement.triangleBaseAxis && pathShapeHint == null
       );
       const frameAspectRatio = aspectRatioForResizeFrame(initialFrame);
       const rectangleBaseline = preparePathRectangleResize(
@@ -387,7 +387,7 @@ export function useCanvasHandleInteractions(args: UseCanvasHandleInteractionsArg
           : ellipseAspectRatioForSource(snapshot.scene?.elements ?? [], sourceId) ?? frameAspectRatio,
         initialFrame,
         initialScopeTransform,
-        measurementMode: pathShapeHint === "rectangle" || sourceId.startsWith("scope:") ? "opposite-corner" : "center",
+        measurementMode: pathElement?.triangleBaseAxis || pathShapeHint === "rectangle" || sourceId.startsWith("scope:") ? "opposite-corner" : "center",
         preserveAspectDuringResize: isCircleResizeSource,
         historyMergeKey: makeMergeKey("drag-resize", `${sourceId}:${normalizedRole}`, event.pointerId)
       });

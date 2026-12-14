@@ -237,31 +237,75 @@ describe("applyEditAction – resizeElement", () => {
     expect(result.newSource).not.toContain("minimum width=40pt,minimum height=20pt");
   });
 
-  it.each([0, 90, 180, 270])("resizes stretched triangles along the dragged axes at %i degrees", (angle) => {
-    const source = String.raw`\begin{tikzpicture}
-  \node[draw,isosceles triangle,isosceles triangle stretches,shape border rotate=${angle},minimum width=40pt,minimum height=60pt] at (0,0) {};
-\end{tikzpicture}`;
+  const resizeRoles = ["left", "right", "top", "bottom", "top-left", "top-right", "bottom-left", "bottom-right"] as const;
+  function checkFixedEdges(source: string, elementId: string) {
     function boundsOf(code: string) {
       const parsed = parseTikz(code, { recover: true });
       const scene = evaluateTikzFigure(parsed.figure, code).scene;
-      const bounds = collectSourceWorldBounds(scene.elements).get("path:0");
-      if (!bounds) throw new Error("Missing triangle bounds");
+      const bounds = elementId === "scope:0" ? scopeBodyBounds(code) : collectSourceWorldBounds(scene.elements).get(elementId);
+      if (!bounds) throw new Error("Missing resize bounds");
       return bounds;
     }
-    const initial = boundsOf(source);
-    for (const role of ["right", "top", "top-right"] as const) {
+    const b = boundsOf(source);
+    for (const role of resizeRoles) {
+      const left = b.minX - (role.includes("left") ? 10 : 0);
+      const right = b.maxX + (role.includes("right") ? 10 : 0);
+      const top = b.maxY + (role.includes("top") ? 15 : 0);
+      const bottom = b.minY - (role.includes("bottom") ? 15 : 0);
       const result = applyEditAction(source, [], {
-        kind: "resizeElement",
-        elementId: "path:0",
-        role,
-        newWorld: wp(initial.maxX + 10, initial.maxY + 15)
+        kind: "resizeElement", elementId, role,
+        newWorld: wp(role.includes("left") ? left : right, role.includes("bottom") ? bottom : top)
       });
-      expect(result.kind).toBe("success");
+      expect(result.kind, role).toBe("success");
       if (result.kind !== "success") return;
       const next = boundsOf(result.newSource);
-      expect(next.maxX - next.minX).toBeCloseTo(initial.maxX - initial.minX + (role === "top" ? 0 : 20));
-      expect(next.maxY - next.minY).toBeCloseTo(initial.maxY - initial.minY + (role === "right" ? 0 : 30));
+      expect(next.minX, role).toBeCloseTo(left, 1);
+      expect(next.maxX, role).toBeCloseTo(right, 1);
+      expect(next.minY, role).toBeCloseTo(bottom, 1);
+      expect(next.maxY, role).toBeCloseTo(top, 1);
     }
+  }
+
+  it.each([0, 90, 180, 270])("anchors stretched triangle edges and corners at %i degrees", (angle) => {
+    checkFixedEdges(String.raw`\begin{tikzpicture}
+  \node[draw,isosceles triangle,isosceles triangle stretches,shape border rotate=${angle},minimum width=40pt,minimum height=60pt] at (0,0) {};
+\end{tikzpicture}`, "path:0");
+  });
+
+  it("honors center resizing for a stretched triangle with an offset origin", () => {
+    const source = String.raw`\begin{tikzpicture}
+  \node[draw,isosceles triangle,isosceles triangle stretches,minimum width=40pt,minimum height=60pt] at (1,2) {};
+\end{tikzpicture}`;
+    function centerX(code: string) {
+      const scene = evaluateTikzFigure(parseTikz(code).figure, code).scene;
+      const bounds = collectSourceWorldBounds(scene.elements).get("path:0");
+      if (!bounds) throw new Error("Missing triangle bounds");
+      return (bounds.minX + bounds.maxX) / 2;
+    }
+    const x = centerX(source);
+    const result = applyEditAction(source, [], {
+      kind: "resizeElement", elementId: "path:0", role: "right", newWorld: wp(x + 50, 0), fromCenter: true
+    });
+    expect(result.kind).toBe("success");
+    if (result.kind === "success") expect(centerX(result.newSource)).toBeCloseTo(x, 3);
+  });
+
+  it("anchors groups of multiple paths on all eight handles", () => {
+    checkFixedEdges(String.raw`\begin{tikzpicture}
+  \begin{scope}
+    \draw (0pt,0pt) rectangle (15pt,20pt);
+    \draw (30pt,10pt) rectangle (50pt,30pt);
+  \end{scope}
+\end{tikzpicture}`, "scope:0");
+  });
+
+  it("anchors groups containing fixed-size nodes on all eight handles", () => {
+    checkFixedEdges(String.raw`\begin{tikzpicture}
+  \begin{scope}
+    \node[draw,minimum width=20pt,minimum height=10pt] at (10pt,5pt) {};
+    \node[draw,minimum width=20pt,minimum height=10pt] at (40pt,25pt) {};
+  \end{scope}
+\end{tikzpicture}`, "scope:0");
   });
 
   it("can prefer a single constraint when resizing dependent shapes", () => {
