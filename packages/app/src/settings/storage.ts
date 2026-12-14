@@ -61,6 +61,8 @@ export function loadSettings(): AppSettings {
     return {
       general: {
         language: readOption(general.language, ["system", "en", "ja"], defaults.general.language),
+        ...(Array.isArray(general.toolbar) && general.toolbar.every(item => typeof item === "string")
+          ? { toolbar: general.toolbar } : {}),
         uiFontSizePx: readNumber(general.uiFontSizePx, defaults.general.uiFontSizePx,
           UI_FONT_SIZE_MIN_PX, UI_FONT_SIZE_MAX_PX, true),
         colorScheme: readOption(general.colorScheme, ["system", "light", "dark"], DEFAULT_SETTINGS.general.colorScheme),

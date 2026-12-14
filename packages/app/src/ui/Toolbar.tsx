@@ -1,6 +1,9 @@
 import { useTranslate } from "../i18n/useLocale";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { RiDownloadCloudLine } from "@remixicon/react";
+import { useSettingsStore } from "../settings/useSettingsStore";
+import { CustomizeToolbar, ToolbarItemIcon } from "./CustomizeToolbar";
+import { toolbarItems } from "./toolbar-items";
+import { RiDownloadCloudLine, RiEqualizerLine } from "@remixicon/react";
 import { useProjectNamedColorSwatches } from "../colors/project-named-colors";
 import { useEditorStore } from "../store/store";
 import { getActiveEditorPlatform } from "../platform/current";
@@ -57,6 +60,9 @@ type ToolbarProps = {
 
 export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand, menuBar = null }: ToolbarProps) {
   const t = useTranslate();
+  const [customizing, setCustomizing] = useState(false);
+  const layout = useSettingsStore(state => state.settings.general.toolbar);
+  const items = useMemo(() => toolbarItems(layout), [layout]);
   const documentId = useEditorStore(s => s.activeDocumentId);
   const drawingSurface = useEditorStore(s => s.documentKind !== "beamer" || parseDocumentRootId(s.activeRootId ?? "") != null);
   const toolMode = useEditorStore((s) => s.toolMode);
@@ -117,6 +123,13 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
     setOpenPopupMode(null);
   };
 
+  function activateShape(value: typeof selectedAddShape) {
+    dispatch({ type: "SET_ADD_SHAPE_PRESET", value });
+    dispatch({ type: "SET_TOOL_MODE", mode: "addShape" });
+    setOpenPopupMode(null);
+    setChartPopupOpen(false);
+  }
+
   const renderPopup = (popupKind: ToolPopupKind) => {
     if (popupKind === "bucket-color") {
       return (
@@ -146,10 +159,7 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
             onSelect={(id) => {
               const shape = NODE_SHAPE_OPTIONS.find(option => option.value === id);
               if (!shape) return;
-              dispatch({ type: "SET_ADD_SHAPE_PRESET", value: shape.value });
-              // Activate the shape tool and close popup
-              dispatch({ type: "SET_TOOL_MODE", mode: "addShape" });
-              setOpenPopupMode(null);
+              activateShape(shape.value);
             }}
             testIdPrefix="toolbar-shape-choice"
           />
@@ -273,7 +283,7 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
       ? `${t(toolDef.title)}\n${capability.reason}`
       : t(toolDef.title);
     const Icon = toolDef.icon;
-    const isActive = toolMode === mode;
+    const isActive = toolMode === mode && !items.some(item => item.kind === "shape" && item.shape === selectedAddShape);
 
     return (
       <ToolbarToolPopup
@@ -437,21 +447,38 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
 
       <div className={css.group}>
         <NewSlideButton />
-        {TOOL_BUTTONS.flatMap((toolDef) => {
-          const separator = toolDef.separatorBefore ? <div key={`sep-${toolDef.mode}`} className={css.separator} /> : null;
-          // Special handling for bucket and shape buttons
-          let button;
-          if (toolDef.mode === "addBucket") {
-            button = renderBucketButton();
-          } else if (toolDef.mode === "addMatrix") {
-            return [...(separator ? [separator] : []), renderMatrixButton(), renderChartButton()];
-          } else if (toolDef.mode === "addShape") {
-            button = renderShapeButton();
-          } else {
-            button = renderStandardButton(toolDef);
+        {items.flatMap((item, index) => {
+          if (item.kind === "chart") return renderChartButton();
+          if (item.kind === "shape") {
+            const active = toolMode === "addShape" && selectedAddShape === item.shape;
+            return (
+              <RenderedTooltip key={item.id} content={t(item.label)}>
+                <button type="button" aria-label={t(item.label)} aria-pressed={active}
+                  className={[css.btn, active ? css.btnActive : ""].filter(Boolean).join(" ")}
+                  disabled={getToolCapabilityStatus("addShape").status === "unsupported"}
+                  onClick={() => { activateShape(item.shape); }}>
+                  <ToolbarItemIcon item={item} />
+                </button>
+              </RenderedTooltip>
+            );
           }
-          return separator ? [separator, button] : [button];
+          const tool = item.tool;
+          let button;
+          if (tool.mode === "addBucket") button = renderBucketButton();
+          else if (tool.mode === "addMatrix") button = renderMatrixButton();
+          else if (tool.mode === "addShape") button = renderShapeButton();
+          else button = renderStandardButton(tool);
+          return index > 0 && tool.separatorBefore
+            ? [<div key={`sep-${tool.mode}`} className={css.separator} />, button]
+            : button;
         })}
+        <RenderedTooltip content={t("Customize Toolbar")}>
+          <button type="button" className={css.btn} aria-label={t("Customize Toolbar")} aria-haspopup="dialog"
+            onClick={() => { setOpenPopupMode(null); setChartPopupOpen(false); setCustomizing(true); }}>
+            <RiEqualizerLine size={17} />
+          </button>
+        </RenderedTooltip>
+        {customizing ? <CustomizeToolbar items={items} onClose={() => { setCustomizing(false); }} /> : null}
       </div>
       <div className={css.spacer} />
       <PresentationToolbar onOptions={onPresentationOptions} />
