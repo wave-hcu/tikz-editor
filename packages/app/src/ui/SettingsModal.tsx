@@ -128,6 +128,22 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
                   </div>
 
                   <div className={css.settingRow}>
+                    <label className={css.settingLabel} htmlFor="setting-japanese-font">
+                      {t("Japanese font")}
+                      <span className={css.settingDesc}>{t("Applies to Japanese labels on the canvas and in generated LaTeX. Auto follows the text style.")}</span>
+                    </label>
+                    <select id="setting-japanese-font" className={css.select} value={settings.general.japaneseFont}
+                      onChange={event => {
+                        const japaneseFont = event.target.value;
+                        if (japaneseFont === "auto" || japaneseFont === "mincho" || japaneseFont === "gothic") updateGeneralSettings({ japaneseFont });
+                      }}>
+                      <option value="auto">{t("Automatic (default)")}</option>
+                      <option value="mincho">{t("Mincho (serif)")}</option>
+                      <option value="gothic">{t("Gothic (sans serif)")}</option>
+                    </select>
+                  </div>
+
+                  <div className={css.settingRow}>
                     <label className={css.settingLabel} htmlFor="setting-ui-font-size">
                       {t("UI Font Size")}
                       <span className={css.settingDesc}>{t("Adjusts app chrome text size.")}</span>

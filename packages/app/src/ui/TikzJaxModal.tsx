@@ -1,3 +1,4 @@
+import { useSettingsStore } from "../settings/useSettingsStore";
 import { lazy, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslate } from "../i18n/useLocale";
 import { Modal } from "./Modal";
@@ -98,10 +99,11 @@ export function TikzJaxModal({
   showLogToggle = false
 }: TikzJaxModalProps) {
   const t = useTranslate();
+  const japaneseFont = useSettingsStore(s => s.settings.general.japaneseFont);
   const artifact = useMemo(() => createStandaloneLatexExportArtifact({
-    source, activeFigureId: activeRootId, overlayStep,
+    source, activeFigureId: activeRootId, overlayStep, japaneseFont,
     documentClassOptions: ["border=2pt"]
-  }), [source, activeRootId, overlayStep]);
+  }), [source, activeRootId, overlayStep, japaneseFont]);
   const japanese = artifact.engine === "xelatex";
   const fallbackPhase = japanese ? "japanese-source" : "loading-lib";
   const [phase, setPhase] = useState<Phase>(latex ? "checking-native" : fallbackPhase);

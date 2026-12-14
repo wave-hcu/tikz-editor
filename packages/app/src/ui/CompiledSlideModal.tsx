@@ -1,3 +1,4 @@
+import { useSettingsStore } from "../settings/useSettingsStore";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { beamerCompiledPages, createBeamerCompileDocument, type BeamerCompiledPages, type BeamerTexEngine } from "@tikz-editor/core/beamer/index";
 import { useTranslate } from "../i18n/useLocale";
@@ -39,7 +40,8 @@ type State =
  */
 export function CompiledSlideModal({ picture = false, source, frameIndex, step, documentFileRef, buildKey, latex, exportFile, onClose }: CompiledSlideModalProps) {
   const t = useTranslate();
-  const job = useMemo(() => picture ? { engine: "xelatex" as const, text: source } : createBeamerCompileDocument(source), [picture, source]);
+  const japaneseFont = useSettingsStore(s => s.settings.general.japaneseFont);
+  const job = useMemo(() => picture ? { engine: "xelatex" as const, text: source } : createBeamerCompileDocument(source, japaneseFont), [picture, source, japaneseFont]);
   const [state, setState] = useState<State>({ phase: "compiling" });
   const [page, setPage] = useState(1);
   const [pdf, setPdf] = useState<PdfDocument | null>(null);

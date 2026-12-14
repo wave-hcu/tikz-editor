@@ -39,6 +39,10 @@ it("opens each real settings page and edits a valid sibling after recovering mal
     await category("general");
     expect(host.querySelector<HTMLSelectElement>("#setting-ui-font-size")!.value).toBe("11");
     expect(host.querySelector<HTMLInputElement>("#setting-canvas-invert")!.checked).toBe(true);
+    const font = host.querySelector<HTMLSelectElement>("#setting-japanese-font")!;
+    expect(font.value).toBe("auto");
+    await act(async () => { font.value = "mincho"; font.dispatchEvent(new Event("change", { bubbles: true })); });
+    expect(loadSettings().general.japaneseFont).toBe("mincho");
     await category("editor");
     expect(host.querySelector<HTMLSelectElement>("#setting-indent-size")!.value).toBe("2");
     expect(host.querySelector<HTMLInputElement>("#setting-line-numbers")!.checked).toBe(false);

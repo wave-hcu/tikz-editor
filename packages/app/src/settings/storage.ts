@@ -62,6 +62,7 @@ export function loadSettings(): AppSettings {
     return {
       ...(isRecord(parsedCandidate.shortcuts) ? { shortcuts: readShortcuts(parsedCandidate.shortcuts) } : {}),
       general: {
+        japaneseFont: readOption(general.japaneseFont, ["auto", "mincho", "gothic"], defaults.general.japaneseFont),
         language: readOption(general.language, ["system", "en", "ja"], defaults.general.language),
         ...(Array.isArray(general.toolbar) && general.toolbar.every(item => typeof item === "string")
           ? { toolbar: general.toolbar } : {}),

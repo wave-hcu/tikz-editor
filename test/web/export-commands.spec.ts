@@ -10,9 +10,11 @@ const jsPdfMock = vi.hoisted(() => vi.fn(() => ({
 vi.mock("jspdf", () => ({ jsPDF: jsPdfMock }));
 vi.mock("svg2pdf.js", () => ({}));
 
-import { renderTikzToSvg } from "../../packages/core/src/render/index.js";
+import { useSettingsStore } from "../../packages/app/src/settings/useSettingsStore";
+import { renderTikzToSvg, renderTikzToSvgAsync } from "../../packages/core/src/render/index.js";
 import {
   canExportSvg,
+  serializeSvgForExport,
   copySvgMarkup,
   copySvgText,
   downloadSvgMarkup,
@@ -43,6 +45,26 @@ describe("export commands", () => {
     setActiveEditorPlatform(previousPlatform);
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+  });
+
+  it("applies the Japanese face to exported glyphs without shifting the canvas geometry", async () => {
+    const original = useSettingsStore.getState().settings;
+    const { svg } = await renderTikzToSvgAsync(String.raw`\begin{tikzpicture}\node{日本語 A};\end{tikzpicture}`);
+    try {
+      const automatic = await serializeSvgForExport(svg);
+      expect(automatic).toContain('data-tex-japanese="true"');
+      expect(automatic).toContain("Harano Aji Mincho");
+      const withFont = async (japaneseFont: "gothic" | "mincho") => {
+        useSettingsStore.setState({ settings: { ...original, general: { ...original.general, japaneseFont } } });
+        return serializeSvgForExport(svg);
+      };
+      const gothic = await withFont("gothic");
+      expect(gothic).toContain("Harano Aji Gothic");
+      expect(gothic.replace(/font-family="[^"]*"/gu, "")).toBe(automatic.replace(/font-family="[^"]*"/gu, ""));
+      expect(await withFont("mincho")).toBe(automatic);
+    } finally {
+      useSettingsStore.setState({ settings: original });
+    }
   });
 
   it("reports svg export availability from snapshot svg result presence", () => {

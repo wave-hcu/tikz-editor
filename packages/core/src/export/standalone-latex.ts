@@ -1,4 +1,4 @@
-import { hasJapaneseText, XELATEX_JAPANESE_PREAMBLE } from "../text/japanese-tex.js";
+import { hasJapaneseText, japanesePreambleLines, type JapaneseFont } from "../text/japanese-tex.js";
 import type { PgfMathStatement, Span, Statement } from "../ast/types.js";
 import type { OptionListAst } from "../options/types.js";
 import { readTexBalancedDelimited, readTexControlSequence, skipTexComment, skipTexWhitespaceAndComments } from "../parser/tex-lexical.js";
@@ -42,6 +42,7 @@ export type MinimalTikzSourceArtifact = {
 };
 
 export type CreateStandaloneLatexExportArtifactOptions = {
+  japaneseFont?: JapaneseFont;
   source: string;
   /** A picture id of the parse (`figure:N`), or a deck picture's document root id (`frame:i:tikzpicture:j`). */
   activeFigureId: string | null;
@@ -576,7 +577,7 @@ export function createStandaloneLatexExportArtifact(
   const lines: string[] = [];
   if (japanese) lines.push("% !TeX program = xelatex");
   lines.push(`\\documentclass${classOptionsText}{standalone}`);
-  if (japanese) lines.push(...XELATEX_JAPANESE_PREAMBLE);
+  if (japanese) lines.push(...japanesePreambleLines(options.japaneseFont));
   lines.push("\\usepackage{tikz}");
   if (requiredLibraries.length > 0) {
     lines.push(`\\usetikzlibrary{${requiredLibraries.join(",")}}`);

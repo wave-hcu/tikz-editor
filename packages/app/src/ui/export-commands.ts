@@ -1,3 +1,5 @@
+import { japaneseFamilies } from "@tikz-editor/core/text/japanese-tex";
+import { useSettingsStore } from "../settings/useSettingsStore";
 import {
   createStandaloneLatexExportArtifact,
   createPdfExportArtifact,
@@ -51,6 +53,7 @@ export async function exportStandaloneLatexDownload(
   const artifact = createStandaloneLatexExportArtifact({
     ...options,
     source,
+    japaneseFont: useSettingsStore.getState().settings.general.japaneseFont,
     activeFigureId: activeRootId
   });
   if (!artifact.complete) {
@@ -233,15 +236,22 @@ export function normalizePngExportDpi(dpi?: number): number {
 }
 
 export async function serializeSvgForExport(svgResult: EmitSvgResult): Promise<string> {
+  const font = useSettingsStore.getState().settings.general.japaneseFont;
+  let markup: string;
   try {
-    return await serializeSvgModelAsync(svgResult.model, {
+    markup = await serializeSvgModelAsync(svgResult.model, {
       includeXmlns: true,
       pretty: true
     });
   } catch (error) {
     console.warn("[tikz-editor] Failed to pretty-format SVG; using compact SVG output.", error);
-    return svgResult.svg;
+    markup = svgResult.svg;
   }
+  // Standalone exports do not inherit the editor's CSS. Only adjust our own
+  // Japanese text runs, keeping their measured lengths and baseline intact.
+  if (font === "auto") return markup;
+  return markup.replace(/<text\s[^>]*>/gu, tag => tag.includes('data-tex-japanese="true"')
+    ? tag.replace(/font-family="[^"]*"/u, `font-family="${japaneseFamilies[font]}"`) : tag);
 }
 
 export function preloadSvgOptimizer(): Promise<void> {
