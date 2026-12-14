@@ -1,5 +1,7 @@
 # TikZ Editor
 
+English | [日本語](README.ja.md)
+
 **WYSIWYG editor for TikZ diagrams in LaTeX**
 
 You can start from scratch or edit an existing TikZ figure, or even directly open your paper tex file to edit its images. The TikZ code gets instantly updated as you move around elements, without disturbing existing formatting such as line breaks and spaces.
@@ -54,13 +56,9 @@ Some features have partial support (decorations, graphs, plots). Advanced constr
 3. Use the drawing tools in the toolbar to add and edit elements
 4. Export your diagram when ready
 
-## 日本語で使う
+## Using Japanese
 
-ブラウザーまたは OS の優先言語が日本語の場合は、メニューが日本語で開きます。「設定」→「一般」→「表示言語」で日本語と英語を切り替えられます。macOS のデスクトップ版ではアプリメニュー、Web 版では「ファイル」から設定を開きます。
-
-デスクトップ版で日本語のラベルを含む TikZ 図を開き、「ファイル」→「コンパイルした図を表示…」を選ぶと、XeLaTeX と dvisvgm で日本語の字形を含む SVG を生成します。TeX Live または MacTeX の XeLaTeX、xeCJK、原ノ味フォント（haranoaji）が必要です。dvisvgm がない環境では、同じ操作で PDF をプレビュー・保存できます。Web 版では同じ画面から LaTeX ソースをダウンロードし、`xelatex tikz-export.tex` で PDF を作成できます。
-
-日本語の Beamer スライドもデスクトップ版で PDF にコンパイルできます。エンジン指定のない日本語原稿には XeLaTeX を使用します。`% !TeX program = lualatex` を指定した原稿には LuaLaTeX と LuaTeX-ja を使用できます。
+Choose Japanese under Settings → General → Display Language, or use the system default. In the desktop app, open File → Show Compiled Figure to typeset a Japanese diagram with XeLaTeX, xeCJK and the Harano Aji fonts. With dvisvgm installed the preview uses SVG outlines. When dvisvgm is unavailable, the app previews and saves a PDF. The web version exports the LaTeX source for local compilation. See the [Japanese guide](README.ja.md#日本語表示とコンパイル) for an example and Beamer options.
 
 ## Development
 

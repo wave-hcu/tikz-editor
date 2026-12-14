@@ -1,5 +1,7 @@
 # Development
 
+English | [日本語](DEVELOPMENT.ja.md)
+
 This document is for contributors to tikz-editor.
 
 ## Architecture
