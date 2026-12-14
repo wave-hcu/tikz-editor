@@ -198,7 +198,7 @@ export function applyResizeElementAction(
     return { kind: "unsupported", reason: FIT_DIRECT_MANIPULATION_BLOCK_REASON };
   }
   if (findScopeStatementById(parsed.figure.body, elementId)) {
-    return restoreResizeBaselineOnNoop(applyResizeScope(source, action, resolved.target, parsed.figure.body, semantic.scene.elements, parseOptions, geometry, evaluateOptions), geometry, elementId);
+    return restoreResizeBaselineOnNoop(applyResizeScope(source, action, resolved.target, parsed.figure.body, semantic.scene.elements, semantic.editHandles, parseOptions, geometry, evaluateOptions), geometry, elementId);
   }
   const hasNodePositionHandle = semantic.editHandles.some(
     (handle) => handle.sourceRef.sourceId === elementId && handle.kind === "node-position"
@@ -240,7 +240,12 @@ export function applyResizeElementAction(
     return { kind: "unsupported", reason: "No geometry bounds were found for the selected node." };
   }
 
-  const center = {
+  const triangle = semantic.scene.elements.find((element): element is ScenePath =>
+    element.sourceRef.sourceId === elementId && element.kind === "Path" && !!element.triangleBaseAxis);
+  const position = triangle && semantic.editHandles.find(handle =>
+    handle.kind === "node-position" && handle.sourceRef.sourceId === elementId && isCoordinateEditHandle(handle));
+  const anchored = triangle && position;
+  const center = anchored ? triangleFramePoint(triangle, action.role, true) : {
     x: (currentBounds.minX + currentBounds.maxX) / 2,
     y: (currentBounds.minY + currentBounds.maxY) / 2
   };
@@ -250,7 +255,7 @@ export function applyResizeElementAction(
   if (!affectsWidth && !affectsHeight) {
     return { kind: "unsupported", reason: `Unsupported resize role: ${action.role}` };
   }
-  const widthResizeStrategy = resolveNodeWidthResizeStrategy(resizeTarget, affectsWidth);
+  const widthResizeStrategy = anchored ? "minimum-width" : resolveNodeWidthResizeStrategy(resizeTarget, affectsWidth);
 
   const floorMutations = new Map<string, OptionMutation>([
     ["minimum width", { kind: "remove" }],
@@ -273,6 +278,14 @@ export function applyResizeElementAction(
   }
   let requestedWidth = 2 * Math.abs(localPointerDelta.x);
   let requestedHeight = 2 * Math.abs(localPointerDelta.y);
+  if (anchored && !action.fromCenter) {
+    const size = resolveNodeResizeLocalSize(semantic.scene.elements, elementId);
+    if (!size) return { kind: "unsupported", reason: "Cannot measure triangle bounds." };
+    const signX = action.role.includes("left") ? -1 : 1;
+    const signY = action.role.includes("bottom") ? -1 : 1;
+    requestedWidth = Math.max(0, size.width / 2 + signX * localPointerDelta.x);
+    requestedHeight = Math.max(0, size.height / 2 + signY * localPointerDelta.y);
+  }
   if (action.preserveAspect && affectsWidth && affectsHeight) {
     const initialSize = requireDefined(resolveNodeResizeLocalSize(semantic.scene.elements, elementId), "Missing required resolveNodeResizeLocalSize(semantic.scene.elements, elementId)");
     const ratio = action.preserveAspectRatio ?? initialSize.height / initialSize.width;
@@ -348,9 +361,7 @@ export function applyResizeElementAction(
   const preserveExplicitHeightFloor = targetHasOptionKey(resizeTarget, "minimum height");
 
   // Only swap the TikZ constraints. Candidate scoring stays in local visual axes.
-  const swapAxes = widthResizeStrategy === "minimum-width" && semantic.scene.elements.some(
-    element => element.sourceRef.sourceId === elementId && element.kind === "Path" && element.swappedMinimumAxes
-  );
+  const swapAxes = widthResizeStrategy === "minimum-width" && triangle?.triangleBaseAxis === "y";
   const resizeCandidates = buildNodeResizeMutationCandidates({
     widthResizeStrategy,
     affectsWidth: swapAxes ? affectsHeight : affectsWidth,
@@ -387,12 +398,41 @@ export function applyResizeElementAction(
     return restoreResizeBaselineOnNoop({ kind: "unsupported", reason: "Resize would not change node constraints." }, geometry, elementId, changedSourceIds);
   }
 
+  if (anchored) {
+    // The TikZ node position is not the center of the triangle's bounding box.
+    // Measure the actual result, including any intrinsic minimum size.
+    const next = resolveSourceEvaluation(rewritten.source).semantic.scene.elements.find(
+      (element): element is ScenePath => element.sourceRef.sourceId === elementId && element.kind === "Path" && !!element.triangleBaseAxis);
+    if (!next) return { kind: "unsupported", reason: "Cannot measure resized triangle." };
+    const before = triangleFramePoint(triangle, action.role, action.fromCenter);
+    const after = triangleFramePoint(next, action.role, action.fromCenter);
+    const destination = wp(position.world.x + before.x - after.x, position.world.y + before.y - after.y);
+    const span = position.sourceRef.sourceSpan;
+    const text = rewriteCoordinate(destination, position, source, false, undefined, { precision: "reparameterize" });
+    const patch = rewritten.patch;
+    if (!text || (span.from < patch.oldSpan.to && span.to > patch.oldSpan.from)) {
+      return { kind: "unsupported", reason: "Cannot reposition the triangle independently." };
+    }
+    const applied = applyTextReplacements(source, [
+      { span: patch.oldSpan, text: patch.replacement }, { span, text }
+    ]);
+    return { kind: "success", newSource: applied.source, patches: applied.patches, changedSourceIds };
+  }
   return {
     kind: "success",
     newSource: rewritten.source,
     patches: [rewritten.patch],
     changedSourceIds
   };
+}
+
+function triangleFramePoint(path: ScenePath, role: ResizeRole, center = false): WorldPoint {
+  const local = { ...path };
+  delete local.transform;
+  const bounds = requireDefined(resolveNodeResizeBounds([local], path.sourceRef.sourceId), "Missing triangle bounds");
+  const point = center ? wp((bounds.minX + bounds.maxX) / 2, (bounds.minY + bounds.maxY) / 2)
+    : resolveFixedResizePoint(bounds, role);
+  return path.transform ? applyMatrix(path.transform, point) : point;
 }
 
 const MIN_IMAGE_SIZE_PT = 2;
@@ -628,6 +668,7 @@ function applyResizeScope(
   target: PropertyTarget,
   statements: readonly Statement[],
   elements: readonly SceneElement[],
+  handles: readonly EditHandle[],
   parseOptions: EditParseOptions,
   geometry?: EditGeometrySession,
   evaluateOptions: EvaluateOptions = {}
@@ -691,7 +732,7 @@ function applyResizeScope(
   const pointer = applyMatrix(inverseParent, action.newWorld);
   const fixed = action.fromCenter
     ? wp((bounds.minX + bounds.maxX) / 2, (bounds.minY + bounds.maxY) / 2)
-    : resolveFixedScopePoint(bounds, action.role);
+    : resolveFixedResizePoint(bounds, action.role);
   const spanFactor = action.fromCenter ? 2 : 1;
   let ratioX = affectsWidth ? Math.max(spanFactor * Math.abs(pointer.x - fixed.x), RESIZE_EPSILON) / currentWidth : 1;
   let ratioY = affectsHeight ? Math.max(spanFactor * Math.abs(pointer.y - fixed.y), RESIZE_EPSILON) / currentHeight : 1;
@@ -704,16 +745,45 @@ function applyResizeScope(
   const entries = target.options?.entries ?? [];
   const scaleMutations = new Map<string, OptionMutation>();
   const writtenRatios = { xscale: 1, yscale: 1 };
-  for (const [axis, ratio] of [["xscale", ratioX * base.a / own.a], ["yscale", ratioY * base.d / own.d]] as const) {
-    if (Math.abs(ratio - 1) < 1e-12) continue;
-    const candidates = entries.filter((entry): entry is Extract<OptionEntry, { kind: "kv" }> =>
-      entry.kind === "kv" && normalizeOptionKey(entry.key).replace(/^\/tikz\//, "") === axis);
-    if (candidates.length > 1) return unsupported("Scope resize cannot safely rewrite repeated scale entries.");
-    const current = candidates[0] ? Number(candidates[0].valueRaw.trim()) : 1;
-    if (!Number.isFinite(current)) return unsupported("Scope resize requires numeric authored scale entries.");
-    const formatted = writeScaleFactor(current * ratio, action.formatPrecision === "snapped" ? { fractionDigits: 12 } : {});
-    writtenRatios[axis] = Number(formatted) / current;
-    scaleMutations.set(candidates[0] ? normalizeOptionKey(candidates[0].key) : axis, { kind: "set", value: formatted });
+  const changedSourceIds = expandScopeChangedSourceIds(statements, [action.elementId]);
+  const memberIds = new Set(changedSourceIds);
+  const measureNodes = handles.some(handle => handle.kind === "node-position" && memberIds.has(handle.sourceRef.sourceId));
+  const wantedWidth = currentWidth * ratioX;
+  const wantedHeight = currentHeight * ratioY;
+  let measured: typeof localBounds;
+  // TikZ normally scales node positions but leaves their contents at the original
+  // size. Estimate the scalable span from a trial edit, then verify the actual
+  // edges. Pure paths need no additional semantic evaluation.
+  for (let pass = 0; pass < 3; pass++) {
+    scaleMutations.clear();
+    writtenRatios.xscale = writtenRatios.yscale = 1;
+    for (const [axis, ratio] of [["xscale", ratioX * base.a / own.a], ["yscale", ratioY * base.d / own.d]] as const) {
+      if (Math.abs(ratio - 1) < 1e-12) continue;
+      const candidates = entries.filter((entry): entry is Extract<OptionEntry, { kind: "kv" }> =>
+        entry.kind === "kv" && normalizeOptionKey(entry.key).replace(/^\/tikz\//, "") === axis);
+      if (candidates.length > 1) return unsupported("Scope resize cannot safely rewrite repeated scale entries.");
+      const current = candidates[0] ? Number(candidates[0].valueRaw.trim()) : 1;
+      if (!Number.isFinite(current)) return unsupported("Scope resize requires numeric authored scale entries.");
+      const formatted = writeScaleFactor(current * ratio, measureNodes || action.formatPrecision === "snapped" ? { fractionDigits: 12 } : {});
+      writtenRatios[axis] = Number(formatted) / current;
+      scaleMutations.set(candidates[0] ? normalizeOptionKey(candidates[0].key) : axis, { kind: "set", value: formatted });
+    }
+    if (!measureNodes || !localBounds) break;
+    const trial = applyOptionMutationsToTarget(source, target, scaleMutations)?.source ?? source;
+    const trialElements = geometry ? geometry.measure(trial, action.elementId)
+      : evaluateTikzFigure(parseTikzForEdit(trial, parseOptions).figure, trial, evaluateOptions).scene.elements;
+    measured = buildScopeBoundsById(statements, collectSourceWorldBounds(trialElements, inverseParent)).get(action.elementId);
+    if (!measured || pass === 2) break;
+    const adjust = (ratio: number, baseline: number, actual: number, wanted: number) => {
+      if (Math.abs(actual - wanted) < RESIZE_EPSILON || Math.abs(actual - baseline) < RESIZE_EPSILON) return ratio;
+      const next = 1 + (ratio - 1) * (wanted - baseline) / (actual - baseline);
+      return Number.isFinite(next) ? Math.max(next, RESIZE_EPSILON) : ratio;
+    };
+    const nextX = affectsWidth ? adjust(ratioX, currentWidth, measured.maxX - measured.minX, wantedWidth) : ratioX;
+    const nextY = affectsHeight ? adjust(ratioY, currentHeight, measured.maxY - measured.minY, wantedHeight) : ratioY;
+    if (nextX === ratioX && nextY === ratioY) break;
+    ratioX = nextX;
+    ratioY = nextY;
   }
   const scaledEntries = mutateOrderedOptionEntries(entries, scaleMutations);
   const scaledFrame = resolveStatementOptionFrame(source, action.elementId, scaledEntries, parseOptions, geometry, evaluateOptions, true);
@@ -726,12 +796,17 @@ function applyResizeScope(
       Math.abs(effectiveX - writtenRatios.xscale) > 1e-8 || Math.abs(effectiveY - writtenRatios.yscale) > 1e-8) {
     return unsupported("Scope resize cannot preserve the authored transform order.");
   }
-  const desiredOwn = { ...scaledOwn, e: fixed.x - scaledOwn.a / base.a * (fixed.x - base.e), f: fixed.y - scaledOwn.d / base.d * (fixed.y - base.f) };
+  const measuredAnchor = measured && (action.fromCenter
+    ? wp((measured.minX + measured.maxX) / 2, (measured.minY + measured.maxY) / 2)
+    : resolveFixedResizePoint(measured, action.role));
+  const desiredOwn = measuredAnchor
+    ? { ...scaledOwn, e: scaledOwn.e + fixed.x - measuredAnchor.x, f: scaledOwn.f + fixed.y - measuredAnchor.y }
+    : { ...scaledOwn, e: fixed.x - scaledOwn.a / base.a * (fixed.x - base.e), f: fixed.y - scaledOwn.d / base.d * (fixed.y - base.f) };
   const desired = multiplyMatrix(worldTransform(parent.a, parent.b, parent.c, parent.d, parent.e, parent.f),
     worldTransform(desiredOwn.a, desiredOwn.b, desiredOwn.c, desiredOwn.d, desiredOwn.e, desiredOwn.f));
   const shiftMutations = planOrderedScopeTranslation(scaledEntries, wp(desired.e - scaledFrame.e, desired.f - scaledFrame.f),
     prefix => resolveStatementOptionFrame(source, action.elementId, prefix, parseOptions, geometry, evaluateOptions),
-    action.formatPrecision, entries.length);
+    measured ? "snapped" : action.formatPrecision, entries.length);
   if (!shiftMutations) return unsupported("Could not keep the scope resize anchor in its authored coordinate frame.");
   // New shifts precede new scales; existing entries retain their exact order.
   const mutations = new Map([...shiftMutations, ...scaleMutations]);
@@ -743,10 +818,10 @@ function applyResizeScope(
   const rewritten = applyOptionMutationsToTarget(source, target, mutations);
   if (!rewritten) return unsupported("Resize would not change node constraints.");
   return { kind: "success", newSource: rewritten.source, patches: [rewritten.patch],
-    changedSourceIds: expandScopeChangedSourceIds(statements, [action.elementId]) };
+    changedSourceIds };
 }
 
-function resolveFixedScopePoint(
+function resolveFixedResizePoint(
   bounds: { minX: number; minY: number; maxX: number; maxY: number },
   role: ResizeRole
 ): WorldPoint {

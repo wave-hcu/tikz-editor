@@ -522,7 +522,7 @@ export function makeNodeIsoscelesTriangleElement(
   ));
   const path = makeNodePolygonElement(sourceId, itemId, corners, style, span, styleChain);
   // PGF measures width along the base, which is vertical for east/west triangles.
-  if (stretches && rotation % 180 === 0) path.swappedMinimumAxes = true;
+  if (stretches && rotation % 90 === 0) path.triangleBaseAxis = rotation % 180 === 0 ? "y" : "x";
   return path;
 }
 
