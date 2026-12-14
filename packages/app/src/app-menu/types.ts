@@ -28,6 +28,7 @@ export const APP_MENU_COMMAND_IDS = {
   EXPORT_STANDALONE_LATEX_DOWNLOAD: "file.export-standalone-latex-download",
   EXPORT_PDF_DOWNLOAD: "file.export-pdf-download",
   EXPORT_PNG_DOWNLOAD: "file.export-png-download",
+  COPY_FOR_POWERPOINT: "file.copy-for-powerpoint",
   EXPORT_SVG_COPY: "file.export-svg-copy",
   UNDO: "edit.undo",
   REDO: "edit.redo",

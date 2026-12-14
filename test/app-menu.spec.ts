@@ -305,6 +305,7 @@ describe("app menu definition", () => {
       throw new Error("Expected file.export-svg-copy command item in File menu.");
     }
     expect(commandItem.label).toBe("Copy as SVG");
+    expect(items).toContainEqual(expect.objectContaining({ commandId: APP_MENU_COMMAND_IDS.COPY_FOR_POWERPOINT, label: "Copy Figure for PowerPoint (SVG)" }));
   });
 
   it("exposes a Snapping submenu in the View menu", () => {

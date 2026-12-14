@@ -18,7 +18,7 @@ type ClipboardLike = {
     formats: readonly string[]
   ) => Promise<{ format: string; bytesBase64: string } | null>;
   writeBundle?: (payload: {
-    plainText: string;
+    plainText?: string;
     tikzJson?: string | null;
     svgText?: string | null;
   }) => Promise<void>;

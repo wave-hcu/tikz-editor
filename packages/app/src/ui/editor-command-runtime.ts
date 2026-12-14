@@ -11,6 +11,7 @@ import { resolvePropertyTarget } from "@tikz-editor/core/edit/property-target";
 import type { EmitSvgResult } from "@tikz-editor/core/svg/index";
 import type { SessionSnapshot } from "../compute";
 import { buildEditParseOptions } from "../edit-parse-options";
+import { copyFigureForPowerPoint } from "./powerpoint-copy";
 import { getActiveEditorPlatform } from "../platform/current";
 import { isMacLikePlatform } from "./key-labels";
 import type { AppSettings } from "../settings/types";
@@ -619,6 +620,12 @@ export function createEditorCommandRuntime(input: RuntimeInput): EditorCommandRu
     [APP_MENU_COMMAND_IDS.EXPORT_STANDALONE_LATEX_DOWNLOAD]: {
       enabled: snapshot.semanticResult != null,
       run: runStandaloneLatexDownload
+    },
+    [APP_MENU_COMMAND_IDS.COPY_FOR_POWERPOINT]: {
+      enabled: canExport && snapshot.source === source,
+      run: () => {
+        if (snapshot.svg && snapshot.source === source) void copyFigureForPowerPoint(snapshot.svg);
+      }
     },
     [APP_MENU_COMMAND_IDS.EXPORT_SVG_COPY]: {
       enabled: canExport,

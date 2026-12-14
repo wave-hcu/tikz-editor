@@ -160,12 +160,12 @@ export function StatusBar() {
     <div className={css.bar} data-testid="status-bar" data-select="chrome">
       <div className={css.group}>
         {uiNotification && (
-          <div className={css.cell} role="alert">
-            <span className={css.error}>{t(uiNotification.message)}</span>
+          <div className={css.cell} role={uiNotification.kind === "error" ? "alert" : "status"}>
+            <span className={uiNotification.kind === "error" ? css.error : undefined}>{t(uiNotification.message)}</span>
             <button
               type="button"
               className={css.dismissButton}
-              aria-label={t("Dismiss error")}
+              aria-label={t(uiNotification.kind === "error" ? "Dismiss error" : "Dismiss notification")}
               onClick={() => { dismissUiNotification(uiNotification.id); }}
             >
               ×

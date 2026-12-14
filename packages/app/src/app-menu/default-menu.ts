@@ -126,6 +126,11 @@ export const APP_MENU_DEFINITION = [
         commandId: APP_MENU_COMMAND_IDS.EXPORT_SVG_COPY,
         label: "Copy as SVG"
       },
+      {
+        kind: "command",
+        commandId: APP_MENU_COMMAND_IDS.COPY_FOR_POWERPOINT,
+        label: "Copy Figure for PowerPoint (SVG)"
+      },
       { kind: "separator" },
       {
         kind: "command",

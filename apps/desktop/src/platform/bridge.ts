@@ -112,7 +112,7 @@ export type DesktopBridge = {
   readCustomClipboardText: (formats: readonly string[]) => Promise<{ format: string; text: string } | null>;
   readCustomClipboardBytes: (formats: readonly string[]) => Promise<{ format: string; bytesBase64: string } | null>;
   writeClipboardBundle: (payload: {
-    plainText: string;
+    plainText?: string;
     tikzJson?: string | null;
     svgText?: string | null;
     pngBase64?: string | null;

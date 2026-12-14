@@ -451,7 +451,7 @@ struct DesktopCustomClipboardBytesPayload {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct DesktopClipboardWriteBundlePayload {
-    plain_text: String,
+    plain_text: Option<String>,
     tikz_json: Option<String>,
     svg_text: Option<String>,
     png_base64: Option<String>,
@@ -3015,47 +3015,58 @@ fn desktop_read_custom_clipboard_bytes(
     })?
 }
 
+fn clipboard_bundle_contents(payload: DesktopClipboardWriteBundlePayload) -> Vec<ClipboardContent> {
+    let png_bytes = payload
+        .png_base64
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .and_then(|value| base64::engine::general_purpose::STANDARD.decode(value).ok())
+        .filter(|bytes| !bytes.is_empty());
+    let mut contents: Vec<ClipboardContent> = Vec::new();
+    if let Some(bytes) = png_bytes.as_ref() {
+        if let Ok(image) = RustImageData::from_bytes(bytes) {
+            contents.push(ClipboardContent::Image(image));
+        }
+    }
+    // Vector-only copies must not advertise a competing text representation.
+    if let Some(text) = payload.plain_text {
+        contents.push(ClipboardContent::Text(text));
+    }
+    if let Some(tikz_json) = payload.tikz_json {
+        if !tikz_json.trim().is_empty() {
+            for format in TIKZ_CUSTOM_CLIPBOARD_FORMATS {
+                contents.push(ClipboardContent::Other(
+                    format.to_string(),
+                    tikz_json.clone().into_bytes(),
+                ));
+            }
+        }
+    }
+    if let Some(svg_text) = payload.svg_text {
+        if !svg_text.trim().is_empty() {
+            let bytes = svg_text.into_bytes();
+            for format in DESKTOP_SVG_CLIPBOARD_FORMATS {
+                contents.push(ClipboardContent::Other(format.to_string(), bytes.clone()));
+            }
+        }
+    }
+    if let Some(bytes) = png_bytes {
+        for format in DESKTOP_PNG_CLIPBOARD_FORMATS {
+            contents.push(ClipboardContent::Other(format.to_string(), bytes.clone()));
+        }
+    }
+    contents
+}
+
 #[tauri::command]
 fn desktop_write_clipboard_bundle(
     payload: DesktopClipboardWriteBundlePayload,
 ) -> Result<(), String> {
     catch_unwind(AssertUnwindSafe(|| {
-        let png_bytes = payload
-            .png_base64
-            .as_deref()
-            .map(str::trim)
-            .filter(|value| !value.is_empty())
-            .and_then(|value| base64::engine::general_purpose::STANDARD.decode(value).ok())
-            .filter(|bytes| !bytes.is_empty());
-        let mut contents: Vec<ClipboardContent> = Vec::new();
-        if let Some(bytes) = png_bytes.as_ref() {
-            if let Ok(image) = RustImageData::from_bytes(bytes) {
-                contents.push(ClipboardContent::Image(image));
-            }
-        }
-        contents.push(ClipboardContent::Text(payload.plain_text));
-        if let Some(tikz_json) = payload.tikz_json {
-            if !tikz_json.trim().is_empty() {
-                for format in TIKZ_CUSTOM_CLIPBOARD_FORMATS {
-                    contents.push(ClipboardContent::Other(
-                        format.to_string(),
-                        tikz_json.clone().into_bytes(),
-                    ));
-                }
-            }
-        }
-        if let Some(svg_text) = payload.svg_text {
-            if !svg_text.trim().is_empty() {
-                let bytes = svg_text.into_bytes();
-                for format in DESKTOP_SVG_CLIPBOARD_FORMATS {
-                    contents.push(ClipboardContent::Other(format.to_string(), bytes.clone()));
-                }
-            }
-        }
-        if let Some(bytes) = png_bytes {
-            for format in DESKTOP_PNG_CLIPBOARD_FORMATS {
-                contents.push(ClipboardContent::Other(format.to_string(), bytes.clone()));
-            }
+        let contents = clipboard_bundle_contents(payload);
+        if contents.is_empty() {
+            return Err("No clipboard data to write".to_string());
         }
         let ctx = ClipboardContext::new().map_err(|error| error.to_string())?;
         ctx.set(contents).map_err(|error| error.to_string())
@@ -3629,6 +3640,23 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn powerpoint_copy_only_advertises_svg() {
+        let svg = "<svg><text>測定結果</text></svg>";
+        let payload = serde_json::from_value(serde_json::json!({ "svgText": svg })).unwrap();
+        let items = super::clipboard_bundle_contents(payload);
+        assert_eq!(items.len(), super::DESKTOP_SVG_CLIPBOARD_FORMATS.len());
+        for (item, expected) in items.iter().zip(super::DESKTOP_SVG_CLIPBOARD_FORMATS) {
+            match item {
+                super::ClipboardContent::Other(format, bytes) => {
+                    assert_eq!(format, expected);
+                    assert_eq!(bytes.as_slice(), svg.as_bytes());
+                }
+                _ => panic!("unexpected clipboard representation"),
+            }
+        }
+    }
+
     #[test]
     fn linked_write_confirmation_preserves_an_intervening_external_edit() {
         let temp = tempfile::tempdir().unwrap();
