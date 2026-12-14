@@ -123,7 +123,7 @@ export const japanese: Readonly<Partial<Record<string, string>>> = {
   "Objects": "オブジェクト",
   "Styles": "スタイル",
   "Overlays": "オーバーレイ",
-  "Assistant": "アシスタント",
+  "Assistant": "AIアシスタント",
   "Workspace": "ワークスペース",
   "Default": "標準",
   "Source on Top": "ソースを上に配置",

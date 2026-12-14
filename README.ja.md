@@ -17,7 +17,7 @@ TikZ Editor は，LaTeX の TikZ 図を画面上で直接編集できる WYSIWYG
 
 ## デスクトップ版
 
-macOS，Windows，Linux に対応しています．OS のファイルダイアログやクリップボードと連携し，TikZ 用の AI アシスタント，自動更新，ローカルの TeX を使ったコンパイルを利用できます．公開版は公式サイトからダウンロードできます．このブランチの日本語対応を試す手順は開発ガイドにあります．
+macOS，Windows，Linux に対応しています．OS のファイルダイアログやクリップボードと連携し，TikZ 用の AIアシスタント，自動更新，ローカルの TeX を使ったコンパイルを利用できます．公開版は公式サイトからダウンロードできます．このブランチの日本語対応を試す手順は開発ガイドにあります．
 
 [公開版のダウンロード](https://tikz.dev/editor) · [コード署名の方針](https://tikz.dev/editor/#code-signing-policy) · [開発ガイド](DEVELOPMENT.ja.md)
 
