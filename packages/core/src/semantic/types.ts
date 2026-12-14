@@ -279,6 +279,8 @@ export type PgfplotsGroupEditInfo = {
 
 export type ScenePath = {
   kind: "Path";
+  /** Node minimum width controls local Y and minimum height controls local X. */
+  swappedMinimumAxes?: true;
   /** The edit geometry of a pgfplots axis, on the axis' edit carrier. */
   pgfplotsAxis?: PgfplotsAxisEditInfo;
   /** The edit geometry of a pgfplots group plot, on the group's edit carrier. */

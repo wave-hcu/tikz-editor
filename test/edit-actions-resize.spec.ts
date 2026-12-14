@@ -237,6 +237,33 @@ describe("applyEditAction – resizeElement", () => {
     expect(result.newSource).not.toContain("minimum width=40pt,minimum height=20pt");
   });
 
+  it.each([0, 90, 180, 270])("resizes stretched triangles along the dragged axes at %i degrees", (angle) => {
+    const source = String.raw`\begin{tikzpicture}
+  \node[draw,isosceles triangle,isosceles triangle stretches,shape border rotate=${angle},minimum width=40pt,minimum height=60pt] at (0,0) {};
+\end{tikzpicture}`;
+    function boundsOf(code: string) {
+      const parsed = parseTikz(code, { recover: true });
+      const scene = evaluateTikzFigure(parsed.figure, code).scene;
+      const bounds = collectSourceWorldBounds(scene.elements).get("path:0");
+      if (!bounds) throw new Error("Missing triangle bounds");
+      return bounds;
+    }
+    const initial = boundsOf(source);
+    for (const role of ["right", "top", "top-right"] as const) {
+      const result = applyEditAction(source, [], {
+        kind: "resizeElement",
+        elementId: "path:0",
+        role,
+        newWorld: wp(initial.maxX + 10, initial.maxY + 15)
+      });
+      expect(result.kind).toBe("success");
+      if (result.kind !== "success") return;
+      const next = boundsOf(result.newSource);
+      expect(next.maxX - next.minX).toBeCloseTo(initial.maxX - initial.minX + (role === "top" ? 0 : 20));
+      expect(next.maxY - next.minY).toBeCloseTo(initial.maxY - initial.minY + (role === "right" ? 0 : 30));
+    }
+  });
+
   it("can prefer a single constraint when resizing dependent shapes", () => {
     const source = String.raw`\begin{tikzpicture}
   \node[draw,shape=isosceles triangle,minimum width=2.2cm,minimum height=1.4cm] at (0,0) {};
