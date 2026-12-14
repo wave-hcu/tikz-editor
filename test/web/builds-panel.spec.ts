@@ -6,6 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeInitialState } from "../../packages/app/src/store/reducer";
 import { useEditorStore } from "../../packages/app/src/store/store";
+import { LocaleContext } from "../../packages/app/src/i18n/useLocale";
 import { BuildsPanel } from "../../packages/app/src/ui/builds-panel/BuildsPanel";
 
 vi.mock("../../packages/app/src/ui/DockLayout", () => ({ getDockLayoutHandle: () => null }));
@@ -76,6 +77,14 @@ afterEach(() => {
 });
 
 describe("Builds panel", () => {
+  it("localizes overlay controls without editing the slide source", () => {
+    act(() => { root.render(React.createElement(LocaleContext.Provider, { value: "ja" }, React.createElement(BuildsPanel))); });
+    expect(host.querySelector('[aria-label="ステップ 1 をプレビュー"]')).not.toBeNull();
+    selectTarget();
+    expect(button("ソースで編集")).toBeDefined();
+    expect(useEditorStore.getState().source).toBe(SOURCE);
+  });
+
   it("opens the source panel itself where there is no dock, as on the iPad", () => {
     if (useEditorStore.getState().showSourcePanel) act(() => { useEditorStore.getState().dispatch({ type: "TOGGLE_PANEL", panel: "source" }); });
     expect(useEditorStore.getState().showSourcePanel).toBe(false);
