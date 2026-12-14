@@ -43,6 +43,10 @@ it("opens each real settings page and edits a valid sibling after recovering mal
     expect(host.querySelector<HTMLSelectElement>("#setting-indent-size")!.value).toBe("2");
     expect(host.querySelector<HTMLInputElement>("#setting-line-numbers")!.checked).toBe(false);
     await category("canvas");
+    const center = host.querySelector<HTMLSelectElement>("#setting-center-resize")!;
+    expect(center.value).toBe("standard");
+    await act(async () => { center.value = "always"; center.dispatchEvent(new Event("change", { bubbles: true })); });
+    expect(loadSettings().canvas.centerResize).toBe("always");
     const zoom = host.querySelector<HTMLInputElement>("#setting-zoom-speed")!;
     expect(zoom.value).toBe(String(DEFAULT_SETTINGS.canvas.zoomSpeed));
     expect(host.textContent).toContain("Slow ↔ Fast (0.0045)");

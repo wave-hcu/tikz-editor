@@ -363,6 +363,31 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
                   </div>
 
                   <div className={css.settingRow}>
+                    <label className={css.settingLabel} htmlFor="setting-center-resize">
+                      {t("Resize from Center")}
+                      <span className={css.settingDesc}>
+                        {t("Applies to rectangle paths and groups. With Ctrl selected, Alt or ⌘ bypasses snapping.")}
+                      </span>
+                    </label>
+                    <select
+                      id="setting-center-resize"
+                      className={css.select}
+                      value={settings.canvas.centerResize}
+                      onChange={(e) => {
+                        const centerResize = e.target.value;
+                        if (centerResize === "standard" || centerResize === "ctrl" || centerResize === "alt" || centerResize === "always") {
+                          updateCanvasSettings({ centerResize });
+                        }
+                      }}
+                    >
+                      <option value="standard">{t("Standard")}</option>
+                      <option value="ctrl">Ctrl</option>
+                      <option value="alt">Alt / Option</option>
+                      <option value="always">{t("Always")}</option>
+                    </select>
+                  </div>
+
+                  <div className={css.settingRow}>
                     <label className={css.settingLabel} htmlFor="setting-text-edit-placement">
                       {t("Text Editing Surface")}
                       <span className={css.settingDesc}>

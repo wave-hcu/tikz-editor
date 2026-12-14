@@ -103,6 +103,7 @@ export type ResizeElementAction = {
   newWorld: WorldPoint;
   preserveAspect?: boolean;
   preserveAspectRatio?: number;
+  fromCenter?: boolean;
   formatPrecision?: DragFormatPrecision;
   referenceBounds?: {
     minX: number;
@@ -688,9 +689,12 @@ function applyResizeScope(
   const affectsHeight = action.role.includes("top") || action.role.includes("bottom");
   if (!affectsWidth && !affectsHeight) return unsupported(`Unsupported resize role: ${action.role}`);
   const pointer = applyMatrix(inverseParent, action.newWorld);
-  const fixed = resolveFixedScopePoint(bounds, action.role);
-  let ratioX = affectsWidth ? Math.max(Math.abs(pointer.x - fixed.x), RESIZE_EPSILON) / currentWidth : 1;
-  let ratioY = affectsHeight ? Math.max(Math.abs(pointer.y - fixed.y), RESIZE_EPSILON) / currentHeight : 1;
+  const fixed = action.fromCenter
+    ? wp((bounds.minX + bounds.maxX) / 2, (bounds.minY + bounds.maxY) / 2)
+    : resolveFixedScopePoint(bounds, action.role);
+  const spanFactor = action.fromCenter ? 2 : 1;
+  let ratioX = affectsWidth ? Math.max(spanFactor * Math.abs(pointer.x - fixed.x), RESIZE_EPSILON) / currentWidth : 1;
+  let ratioY = affectsHeight ? Math.max(spanFactor * Math.abs(pointer.y - fixed.y), RESIZE_EPSILON) / currentHeight : 1;
   if (action.preserveAspect && affectsWidth && affectsHeight) ratioX = ratioY = Math.max(ratioX, ratioY);
   if (Math.abs(ratioX - 1) < 1e-10 && Math.abs(ratioY - 1) < 1e-10 &&
       Math.abs(base.a - own.a) < 1e-10 && Math.abs(base.d - own.d) < 1e-10 &&
@@ -944,7 +948,9 @@ export function projectPathRectangleResize(
   let movingPoint: FrameLocalPoint;
   let direction: WorldVector | null = null;
   if (isRectangleCornerRole(action.role)) {
-    const fixedLocal = roleCorners[oppositeRectangleCornerRole(action.role)];
+    const fixedLocal = action.fromCenter
+      ? frameLocalPoint(pt((currentMinX + currentMaxX) / 2), pt((currentMinY + currentMaxY) / 2))
+      : roleCorners[oppositeRectangleCornerRole(action.role)];
     let movingLocal = localPointer;
     if (action.preserveAspect) {
       const currentWidth = currentMaxX - currentMinX;
@@ -993,6 +999,20 @@ export function projectPathRectangleResize(
     direction = worldVector(pt(transform.c), pt(transform.d));
     minY = Math.min(fixedY, localPointer.y);
     maxY = Math.max(fixedY, localPointer.y);
+  }
+
+  // Reflect the dragged edge in the original local frame, including after crossing the center.
+  if (action.fromCenter) {
+    if (affectsWidth) {
+      const reflected = currentMinX + currentMaxX - movingPoint.x;
+      minX = Math.min(movingPoint.x, reflected);
+      maxX = Math.max(movingPoint.x, reflected);
+    }
+    if (affectsHeight) {
+      const reflected = currentMinY + currentMaxY - movingPoint.y;
+      minY = Math.min(movingPoint.y, reflected);
+      maxY = Math.max(movingPoint.y, reflected);
+    }
   }
 
   const startUsesMinX = startLocal.x <= oppositeLocal.x;

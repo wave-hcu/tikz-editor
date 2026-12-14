@@ -1876,6 +1876,28 @@ describe("applyEditAction – resizeElement", () => {
     }
   });
 
+  it.each(["path:0", "scope:0"])("holds the center fixed for %s on side and proportional corner drags", elementId => {
+    const rect = String.raw`\draw (0pt,0pt) rectangle (40pt,20pt);`;
+    const source = String.raw`\begin{tikzpicture}
+  ${elementId === "scope:0" ? String.raw`\begin{scope}${rect}\end{scope}` : rect}
+\end{tikzpicture}`;
+    for (const role of ["right", "top-right"] as const) {
+      const result = applyEditAction(source, [], {
+        kind: "resizeElement", elementId, role, newWorld: wp(60, 20),
+        fromCenter: true, preserveAspect: role === "top-right"
+      });
+      expect(result.kind).toBe("success");
+      if (result.kind !== "success") return;
+      const parsed = parseTikz(result.newSource, { recover: true });
+      const bounds = elementId === "scope:0" ? scopeBodyBounds(result.newSource)
+        : collectSourceWorldBounds(evaluateTikzFigure(parsed.figure, result.newSource).scene.elements).get(elementId);
+      expect(bounds?.minX).toBeCloseTo(-20);
+      expect(bounds?.maxX).toBeCloseTo(60);
+      expect(bounds?.minY).toBeCloseTo(role === "right" ? 0 : -10);
+      expect(bounds?.maxY).toBeCloseTo(role === "right" ? 20 : 30);
+    }
+  });
+
   it("preserves aspect ratio when resizing scopes from a corner", () => {
     const source = String.raw`\begin{tikzpicture}
   \begin{scope}

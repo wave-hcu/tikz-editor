@@ -1,7 +1,15 @@
 import { pt, worldPoint, worldVector } from "@tikz-editor/core/coords/index";
 import type { WorldPoint, WorldVector } from "../coords/types";
+import type { CanvasSettings } from "../../settings/types";
 import type { DragState } from "./types";
 import { resolveFrameBasis } from "./interaction-helpers";
+
+export function resizeModifiers(mode: CanvasSettings["centerResize"], keys: Pick<MouseEvent, "ctrlKey" | "metaKey" | "altKey">) {
+  return {
+    fromCenter: mode === "always" || (mode === "ctrl" && keys.ctrlKey) || (mode === "alt" && keys.altKey),
+    bypass: keys.metaKey || (mode === "ctrl" ? keys.altKey : keys.ctrlKey)
+  };
+}
 
 /** Project the pointer onto the degrees of freedom exposed by the resize handle. */
 export function projectResizePointer(
