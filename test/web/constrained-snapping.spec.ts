@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildSnapContext, pointerSnapLines, snapHandlePosition } from "../../packages/core/src/edit/snapping/index.js";
 import { snapToolCreatePointer } from "../../packages/app/src/ui/canvas-panel/tool-pointer-snap.js";
-import { projectResizePointer } from "../../packages/app/src/ui/canvas-panel/resize-constraints.js";
+import { projectResizePointer, resizeModifiers } from "../../packages/app/src/ui/canvas-panel/resize-constraints.js";
 import { resolveResizeFrameForSource } from "../../packages/app/src/ui/canvas-panel/resize-frames.js";
 import { resolveEndpointAnchorSnap } from "../../packages/app/src/ui/canvas-panel/endpoint-anchor-snap.js";
 import { resolvePathEndpointSnap } from "../../packages/app/src/ui/canvas-panel/path-endpoint-snap.js";
@@ -97,4 +97,18 @@ describe("constraint-aware pointer snapping", () => {
     const snap = snapHandlePosition({ context: snapContext, point: wp(56, 28) });
     expect(pointerSnapLines(snapContext, wp(60, 31), snap.targets!)).toEqual([]);
   });
+});
+
+it("preserves default snap bypass and only remaps modifiers by preference", () => {
+  const ctrl = { ctrlKey: true, altKey: false, metaKey: false };
+  const alt = { ctrlKey: false, altKey: true, metaKey: false };
+  const meta = { ctrlKey: false, altKey: false, metaKey: true };
+  for (const key of [ctrl, meta]) expect(resizeModifiers("standard", key)).toEqual({ fromCenter: false, bypass: true });
+  expect(resizeModifiers("standard", alt)).toEqual({ fromCenter: false, bypass: false });
+  expect(resizeModifiers("ctrl", ctrl)).toEqual({ fromCenter: true, bypass: false });
+  expect(resizeModifiers("ctrl", alt)).toEqual({ fromCenter: false, bypass: true });
+  expect(resizeModifiers("ctrl", meta)).toEqual({ fromCenter: false, bypass: true });
+  expect(resizeModifiers("alt", alt)).toEqual({ fromCenter: true, bypass: false });
+  expect(resizeModifiers("alt", ctrl)).toEqual({ fromCenter: false, bypass: true });
+  expect(resizeModifiers("always", ctrl)).toEqual({ fromCenter: true, bypass: true });
 });

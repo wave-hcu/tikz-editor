@@ -22,6 +22,7 @@ export type GeneralSettings = {
 export type CanvasTextEditPlacement = "popup" | "bar";
 
 export type CanvasSettings = {
+  centerResize: "standard" | "ctrl" | "alt" | "always";
   gridSize: GridSize;
   handleSizePx: number;
   zoomSpeed: number;
@@ -84,6 +85,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     formatterMaxLineLength: 100
   },
   canvas: {
+    centerResize: "standard",
     gridSize: "standard",
     handleSizePx: 9,
     zoomSpeed: 0.0045,

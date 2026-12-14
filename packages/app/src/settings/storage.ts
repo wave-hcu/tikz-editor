@@ -76,6 +76,7 @@ export function loadSettings(): AppSettings {
           MIN_FORMATTER_MAX_LINE_LENGTH, MAX_FORMATTER_MAX_LINE_LENGTH, true)
       },
       canvas: {
+        centerResize: readOption(canvas.centerResize, ["standard", "ctrl", "alt", "always"], DEFAULT_SETTINGS.canvas.centerResize),
         gridSize: readOption(canvas.gridSize, ["fine", "standard", "coarse"], DEFAULT_SETTINGS.canvas.gridSize),
         handleSizePx: readOption(canvas.handleSizePx, CANVAS_HANDLE_SIZE_OPTIONS, DEFAULT_SETTINGS.canvas.handleSizePx),
         zoomSpeed: readNumber(canvas.zoomSpeed, DEFAULT_SETTINGS.canvas.zoomSpeed, CANVAS_ZOOM_SPEED_MIN, CANVAS_ZOOM_SPEED_MAX),

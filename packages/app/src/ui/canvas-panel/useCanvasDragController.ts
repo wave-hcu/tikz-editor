@@ -6,7 +6,8 @@ import { createFrameEditQueue } from "../frame-edit-queue";
 import { applyEditAction } from "@tikz-editor/core/edit/actions";
 import { resolveResizeFrameForSource } from "./resize-frames";
 import { snapToolCreatePointer } from "./tool-pointer-snap";
-import { projectResizePointer } from "./resize-constraints";
+import { useSettingsStore } from "../../settings/useSettingsStore";
+import { projectResizePointer, resizeModifiers } from "./resize-constraints";
 import type { ApplyActionWithFeedbackFn } from "./types";
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { composeSourcePatches } from "@tikz-editor/core/edit/source-patches";
@@ -655,17 +656,20 @@ export function useCanvasDragController(params: UseCanvasDragControllerParams) {
       if (drag.kind === "resize") {
         setNodeAnchorOverlay(null);
         const rectangleBaseline = drag.rectangleBaseline;
+        const mode = drag.measurementMode === "opposite-corner" ? useSettingsStore.getState().settings.canvas.centerResize : "standard";
+        const { fromCenter, bypass } = resizeModifiers(mode, event);
+        const measurementMode = fromCenter ? "center" : drag.measurementMode;
         // Project first so snapping respects a rotated edge or an aspect lock.
         const projected = rectangleBaseline ? projectPathRectangleResize({
           elementId: drag.elementId, role: drag.role, newWorld: world,
-          preserveAspect: event.shiftKey
-        }, rectangleBaseline.context) : projectResizePointer(drag, world, event.shiftKey);
+          preserveAspect: event.shiftKey, fromCenter
+        }, rectangleBaseline.context) : projectResizePointer({ ...drag, measurementMode }, world, event.shiftKey);
         const snap = projected && drag.snapContext ? snapHandlePosition({
           context: drag.snapContext,
           ...(drag.snapTargets !== undefined ? { previousTargets: drag.snapTargets } : {}),
           point: { ...projected.point, role: "corner" },
           direction: projected.direction,
-          modifiers: { ctrlOrMeta }
+          modifiers: { ctrlOrMeta: bypass }
         }) : null;
         const newWorld = snap?.snappedPoint ?? projected?.point ?? world;
         if (snap?.targets !== undefined) drag.snapTargets = snap.targets;
@@ -677,7 +681,7 @@ export function useCanvasDragController(params: UseCanvasDragControllerParams) {
         const liveDimensions = liveFrame ? resolveFrameBasis(liveFrame) : null;
         const dimensions = liveDimensions
           ? { width: liveDimensions.width, height: liveDimensions.height }
-          : drag.measurementMode === "opposite-corner"
+          : measurementMode === "opposite-corner"
             ? projectResizeDimensionsFromOppositeCorner(
               world,
               drag.initialFrame,
@@ -711,6 +715,7 @@ export function useCanvasDragController(params: UseCanvasDragControllerParams) {
           role: drag.role,
           newWorld,
           ...(rectangleBaseline != null ? { rectangleBaseline } : {}),
+          ...(fromCenter ? { fromCenter } : {}),
           preserveAspect: event.shiftKey,
           ...((drag.snapTargets && (drag.snapTargets.x.length || drag.snapTargets.y.length)) ? { formatPrecision: "snapped" } : formatPrecision !== undefined ? { formatPrecision } : {}),
           referenceBounds: resizeFrameWorldBounds(drag.initialFrame),
