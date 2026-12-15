@@ -1,0 +1,64 @@
+name: Build wave-hcu
+
+on:
+  push:
+    branches: [wave-hcu]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wave-hcu-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.repository == 'wave-hcu/tikz-editor'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, macos-15, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+        if: runner.os != 'Linux'
+      - run: npm ci
+
+      - name: Build and check portable Windows x64 ZIP
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          npm run -w @tikz-editor/desktop tauri:build:portable -- --ci -- --locked
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $out = Join-Path $env:RUNNER_TEMP 'portable'
+          ./apps/desktop/scripts/package-portable.ps1 -OutputDirectory $out
+          $zip = Get-ChildItem $out -Filter '*.zip'
+          if ($zip.Count -ne 1) { throw 'Expected one portable ZIP' }
+          Expand-Archive $zip.FullName "$out/check"
+          if (!(Test-Path "$out/check/tikz-editor.exe")) { throw 'Missing executable' }
+          Get-FileHash $zip.FullName
+
+      - name: Build and check macOS app
+        if: runner.os == 'macOS'
+        run: |
+          npm run -w @tikz-editor/desktop tauri:build -- --ci --bundles app --config '{"bundle":{"createUpdaterArtifacts":false}}' -- --locked
+          app="apps/desktop/src-tauri/target/release/bundle/macos/TikZ Editor.app"
+          test -x "$app/Contents/MacOS/tikz-editor"
+          ditto -c -k --keepParent "$app" "$RUNNER_TEMP/TikZ-Editor.zip"
+          unzip -tq "$RUNNER_TEMP/TikZ-Editor.zip"
+
+      - name: Build and check Web assets
+        if: runner.os == 'Linux'
+        run: |
+          npm run -w @tikz-editor/web build -- --base=./
+          cd apps/web/dist
+          test -s index.html
+          grep -q 'src="./assets/' index.html
+          tar -czf "$RUNNER_TEMP/web.tar.gz" .
+          tar -tzf "$RUNNER_TEMP/web.tar.gz" > /dev/null
