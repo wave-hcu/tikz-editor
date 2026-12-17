@@ -194,6 +194,30 @@ describe("canvas text pointer request ownership", () => {
     expect(capture).not.toHaveBeenCalled();
   });
 
+  it("does not insert a Beamer paragraph when WebKit delivers IME Enter after compositionend", () => {
+    const original = "日本語abc";
+    args.source = original;
+    const scopedTarget = { ...target, text: original, renderSourceText: original, scopeParagraphs: [] };
+    act(() => { controller.startTextEditingSession(scopedTarget, 3, 3); });
+    const input = document.createElement("textarea");
+    const enter = (keyCode: number, isComposing = false) => {
+      const preventDefault = vi.fn();
+      act(() => {
+        controller.view.canvasFocusInput!.onKeyDown({
+          nativeEvent: new KeyboardEvent("keydown", { key: "Enter", keyCode, isComposing }),
+          currentTarget: input, key: "Enter", repeat: false, shiftKey: false, metaKey: false,
+          ctrlKey: false, altKey: false, preventDefault, stopPropagation() {}
+        } as unknown as ReactKeyboardEvent<HTMLTextAreaElement>);
+      });
+      return preventDefault;
+    };
+    expect(enter(229, true)).not.toHaveBeenCalled();
+    expect(enter(229)).toHaveBeenCalled();
+    expect(controller.textEditingSession!.text).toBe(original);
+    enter(13);
+    expect(controller.textEditingSession!.text).toBe("日本語\n\nabc");
+  });
+
   it.each(["close-and-reopen", "new-session", "pointer-start"])("drops queued edits across a %s boundary", async boundary => {
     const scopedTarget = { ...target, scopeParagraphs: [] };
     args.resolveDeckCaretDomain = () => ({ source: "stale layout", rows: [], offsets: [], atomSpans: [], lists: [], mathSpans: [], paragraphs: [] });
