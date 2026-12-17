@@ -1683,7 +1683,13 @@ export function useCanvasTextEditSession(
     event: ReactKeyboardEvent<HTMLTextAreaElement>,
     surface: InputSurface
   ) => {
-    if (event.nativeEvent.isComposing || composingInputRef.current === event.currentTarget) {
+    const composing = event.nativeEvent.isComposing || composingInputRef.current === event.currentTarget;
+    // WebKit can dispatch the IME confirmation Enter after compositionend.
+    // Leave live composition to the IME and suppress only the trailing newline.
+    if (composing || event.nativeEvent.keyCode === 229) {
+      if (!composing && event.key === "Enter") {
+        event.preventDefault();
+      }
       pendingTextEditInsertTextRef.current = null;
       event.stopPropagation();
       return;
