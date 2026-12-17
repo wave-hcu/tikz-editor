@@ -1,4 +1,7 @@
-import { EMPTY_FRAGMENT, joinFragments, layout, tikz, userText, type TikzFragment } from "../fragment.js";
+import { pt } from "../../coords/scalars.js";
+import { parseLength } from "../../semantic/coords/parse-length.js";
+import { NODE_INNER_SEP_DEFAULT, NODE_SHAPE_KNOWN_SET } from "../inspector/presets.js";
+import { canvasLength, optionValueFor, EMPTY_FRAGMENT, joinFragments, layout, tikz, userText, type TikzFragment } from "../fragment.js";
 import { requireDefined } from "../../utils/invariants.js";
 import type { EditActionResultLike } from "../result-types.js";
 import { parseOptionListRaw } from "../../options/parse.js";
@@ -36,6 +39,37 @@ export function applySetPropertyAction(
   parseOptions: EditParseOptions = {}
 ): EditActionResultLike {
   return applySetPropertyActionRaw(source, action, parseOptions);
+}
+
+// With only minimum width TikZ aligns lines within the longest line,
+// leaving no room to move a single label across its rectangle.
+function rectangleTextWidth(target: PropertyTarget): number | null {
+  if (target.kind !== "node-item" || !target.options) return null;
+  let shape = "rectangle";
+  let width = 0;
+  let size = 0;
+  let padding = NODE_INNER_SEP_DEFAULT;
+  for (const entry of target.options.entries) {
+    if (entry.kind === "unknown") return null;
+    const key = normalizeOptionKey(entry.key);
+    if (key === "text width") return null;
+    if (entry.kind === "flag") {
+      if (NODE_SHAPE_KNOWN_SET.has(key)) shape = key;
+    } else if (key === "shape") {
+      shape = entry.valueRaw.trim();
+    } else if (key === "minimum width" || key === "minimum size") {
+      const value = parseLength(entry.valueRaw, "pt");
+      if (value == null) return null;
+      if (key === "minimum width") width = value;
+      else size = value;
+    } else if (key === "inner sep" || key === "inner xsep") {
+      const value = parseLength(entry.valueRaw, "pt");
+      if (value == null || value < 0) return null;
+      padding = value;
+    }
+  }
+  const available = Math.max(width, size) - 2 * padding;
+  return shape === "rectangle" && available > 0 ? available : null;
 }
 
 export function applySetPropertyActionRaw(
@@ -91,6 +125,12 @@ export function applySetPropertyActionRaw(
     mutations.set(key, { kind: "remove" });
   } else {
     mutations.set(key, { kind: "set", value: userText(action.value, "inspector-value") });
+  }
+  if (key === "align" && ["left", "center", "right", "justify"].includes(normalizedValue)) {
+    const width = rectangleTextWidth(resolved.target);
+    if (width != null) {
+      mutations.set("text width", { kind: "set", value: optionValueFor("text width", canvasLength(pt(width), "pt", 4)) });
+    }
   }
   const rewritten = applyOptionMutationsToTarget(source, resolved.target, mutations);
   if (!rewritten) {

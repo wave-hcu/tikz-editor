@@ -95,7 +95,7 @@ type TexSharedLayout = {
   readonly vlistLayout: TexVListLayout<"layout">;
   readonly contentWidthPt: TexLength;
   readonly renderFont: ResolvedTexFont;
-  readonly isSingleNaturalLine: boolean;
+  readonly isSingleLine: boolean;
   readonly retainedBytes: number;
 };
 
@@ -539,8 +539,8 @@ function buildTexSharedLayout(params: {
     vlistLayout,
     contentWidthPt,
     renderFont,
-    isSingleNaturalLine:
-      isNaturalWidthLayout && !hasExplicitLineBreaks() && report.lines.length === 1,
+    isSingleLine:
+      report.lines.length === 1 && !hasExplicitLineBreaks(),
     // Conservative estimate of owned layout structures, excluding shared font
     // tables. Avoid a second traversal of every glyph/caret graph on cold paths.
     retainedBytes: params.sourceText.length * 256 + estimateVListLayoutBytes(vlistLayout),
@@ -591,8 +591,8 @@ function buildTexTextCacheEntry(params: {
 
   const baselineMetrics = texNormalBaselineMetrics(renderFont);
   const lineHeightPt = baselineMetrics.baselineskip;
-  const singleNaturalLine =
-    shared.isSingleNaturalLine
+  const singleLine =
+    shared.isSingleLine
       ? report.lines[0]
       : undefined;
   const firstLineTop = texVListPlacedLineTop(
@@ -605,11 +605,11 @@ function buildTexTextCacheEntry(params: {
       : baselineMetrics.strutHeight
   );
   const measuredFirstLineAscent = texLength(
-    singleNaturalLine?.ascent ?? firstLineAscent
+    singleLine?.ascent ?? firstLineAscent
   );
   const heightPt = texLength(
-    singleNaturalLine
-      ? Math.max(0, singleNaturalLine.ascent + singleNaturalLine.descent)
+    singleLine
+      ? Math.max(0, singleLine.ascent + singleLine.descent)
       : Math.max(
         lineHeightPt,
         vlistLayout.metrics.height + vlistLayout.metrics.depth
