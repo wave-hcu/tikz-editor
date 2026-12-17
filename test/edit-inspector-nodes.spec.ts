@@ -153,6 +153,30 @@ describe("getInspectorDescriptor – nodes", () => {
     expect(widthWidth.value).not.toBeNull();
   });
 
+  it.each([
+    ["shape=rectangle,minimum width=80pt,inner xsep=5pt", "70pt"],
+    ["rectangle,minimum width=80pt,inner sep=2pt", "76pt"],
+    ["minimum width=80pt,text width=2cm", "2cm"],
+    ["circle,minimum width=80pt", null],
+    ["rectangle", null]
+  ])("aligns labels within the available rectangle width for %s", (options, width) => {
+    const source = String.raw`\begin{tikzpicture}\node[draw,${options}] {Hello};\end{tikzpicture}`;
+    const rendered = renderTikzToSvg(source);
+    const text = rendered.semantic.scene.elements.find(entry => entry.kind === "Text")!;
+    const descriptor = getInspectorDescriptor(text, { source, editHandles: rendered.semantic.editHandles });
+    const align = getNodePropertyById(descriptor, "node-text-align");
+    if (align?.kind !== "nodeTextAlign") throw new Error("Expected alignment control");
+    for (const value of ["left", "center", "right"]) {
+      const result = applyEditAction(source, [], {
+        kind: "setProperty", elementId: align.write.elementId, level: align.write.level,
+        key: align.write.key, value, clearKeys: align.clearKeys
+      });
+      if (result.kind !== "success") throw new Error("Expected alignment edit");
+      expect(result.newSource).toContain(`align=${value}`);
+      expect(result.newSource.match(/text width=[^,\]]+/gu) ?? []).toEqual(width ? [`text width=${width}`] : []);
+    }
+  });
+
   it("round-trips node text align and text width through inspector write targets", () => {
     const source = String.raw`\begin{tikzpicture}
   \node[align=center,text width=2cm] at (0,0) {A};

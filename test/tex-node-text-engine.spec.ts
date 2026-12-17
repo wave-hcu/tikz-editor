@@ -33,6 +33,21 @@ describe("native TeX node text engine", () => {
     expect(body).toContain('data-source-start="20"');
     expect(body).toContain(label.replace(/A$/u, "") + "</text>");
     if (label.endsWith("A")) expect(body).toContain("translate(33.33 ");
+    const centered = engine.measure({ ...request(label), textWidthPt: 120, alignment: "center" })!;
+    expect(centered.baselineY).toBeCloseTo(measured.baselineY, 3);
+    expect(centered.height).toBeCloseTo(measured.height, 3);
+  });
+
+  it("keeps the TeX baseline fixed when aligning a single label within a rectangle", async () => {
+    const engine = await createTexNodeTextEngine();
+    for (const [alignment, offset] of [["ragged-right", 0], ["center", 28.75], ["ragged-left", 57.5]] as const) {
+      const metrics = engine.measure({ ...request("Hello"), textWidthPt: 80, alignment })!;
+      const body = engine.renderFromCache(metrics.cacheKey)!.body;
+      expect(body).toContain(`transform="translate(${offset} 0)"`);
+      expect(metrics.width).toBeCloseTo(80);
+      expect(metrics.baselineY).toBeCloseTo(-3.415, 2);
+      expect(metrics.height).toBeCloseTo(7.05, 2);
+    }
   });
 
   it("rebases retained text reports and SVG without changing the previous scene", async () => {

@@ -237,7 +237,9 @@ const PROPERTY_DEFINITIONS = [
   property("node-minimum-width", "Minimum width", "minimum width", { conflictKeys: NODE_MINIMUM_DIMENSION_CLEAR_KEYS, defaultReversion: "omit-if-equivalent" }),
   property("node-minimum-height", "Minimum height", "minimum height", { conflictKeys: NODE_MINIMUM_DIMENSION_CLEAR_KEYS, defaultReversion: "omit-if-equivalent" }),
   property("node-font", "Font", "font", { candidateKeys: ["font", "node font"] }),
-  property("node-text-align", "Align", "align", { conflictKeys: ["align"], defaultReversion: "omit-if-equivalent" }),
+  // A fixed-width node defaults to ragged right in TeX, even if the
+  // lightweight preview treats its single line as centered.
+  property("node-text-align", "Align", "align", { conflictKeys: ["align"] }),
   property("node-text-width", "Text width", "text width", { conflictKeys: ["text width"] }),
   property("stroke-opacity", "Stroke opacity", "draw opacity", { defaultReversion: "omit-if-equivalent" }),
   property("fill-opacity", "Fill opacity", "fill opacity", { defaultReversion: "omit-if-equivalent" }),
