@@ -32,6 +32,8 @@ jobs:
 
       - name: Build and check portable Windows x64 ZIP
         if: runner.os == 'Windows'
+        # Avoid inheriting PowerShell 7 module paths in Windows PowerShell 5.1.
+        shell: cmd
         run: npm run build:windows
 
       - name: Build and check macOS app
