@@ -44,16 +44,6 @@ jobs:
           if (!(Test-Path "$out/check/tikz-editor.exe")) { throw 'Missing executable' }
           Get-FileHash $zip.FullName
 
-      - name: Save Windows portable ZIP
-        if: runner.os == 'Windows'
-        uses: actions/upload-artifact@v4
-        with:
-          name: TikZ-Editor-wave-hcu-Windows-x64
-          path: ${{ runner.temp }}/portable/*.zip
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 14
-
       - name: Build and check macOS app
         if: runner.os == 'macOS'
         run: |
