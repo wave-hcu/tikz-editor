@@ -2,13 +2,13 @@ name: Build wave-hcu
 
 on:
   push:
-    branches: [wave-hcu]
+    branches: [wave-hcu, codex/windows-build]
 
 permissions:
   contents: read
 
 concurrency:
-  group: wave-hcu-build
+  group: wave-hcu-build-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, macos-15, ubuntu-24.04]
+        os: ${{ fromJSON(github.ref_name == 'wave-hcu' && '["windows-2022","macos-15","ubuntu-24.04"]' || '["windows-2022"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -43,6 +43,16 @@ jobs:
           Expand-Archive $zip.FullName "$out/check"
           if (!(Test-Path "$out/check/tikz-editor.exe")) { throw 'Missing executable' }
           Get-FileHash $zip.FullName
+
+      - name: Save Windows portable ZIP
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: TikZ-Editor-wave-hcu-Windows-x64
+          path: ${{ runner.temp }}/portable/*.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
 
       - name: Build and check macOS app
         if: runner.os == 'macOS'
