@@ -332,7 +332,7 @@ export function createDesktopPlatformAdapter(env: DesktopPlatformEnvironment = {
       // Windows draws its own title bar, with the document tabs in it.
       ...(isWindowsDesktop() ? { frame: createWindowFrame() } : {}),
       setDocumentState: ({ title, dirty }) => {
-        const baseTitle = title ?? "TikZ Editor";
+        const baseTitle = `${title ?? "TikZ Editor"} · wave-hcu`;
         const fullTitle = dirty ? `• ${baseTitle}` : baseTitle;
         void getBridge().setWindowTitle(fullTitle);
       },

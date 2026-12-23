@@ -38,6 +38,15 @@ function makeDesktopBridge(overrides: Partial<DesktopBridge> = {}): DesktopBridg
   };
 }
 
+it("identifies the wave-hcu desktop window and retains the unsaved marker", () => {
+  const setWindowTitle = vi.fn<DesktopBridge["setWindowTitle"]>().mockResolvedValue(undefined);
+  const platform = createDesktopPlatformAdapter({ bridge: makeDesktopBridge({ setWindowTitle }) });
+  platform.window?.setDocumentState?.({ title: "TikZ Editor" });
+  expect(setWindowTitle).toHaveBeenLastCalledWith("TikZ Editor · wave-hcu");
+  platform.window?.setDocumentState?.({ title: "diagram.tex", dirty: true });
+  expect(setWindowTitle).toHaveBeenLastCalledWith("• diagram.tex · wave-hcu");
+});
+
 function runPlatformContract(name: string, create: () => EditorPlatform) {
   describe(name, () => {
     it("round-trips persistence values", () => {

@@ -1,7 +1,6 @@
 import { useTranslate } from "../i18n/useLocale";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { PlatformWindowFrame } from "../platform/types";
-import appIcon from "../assets/app-icon-32.png";
 import css from "./WindowsTitleBar.module.css";
 
 const ACCENT_SHADES = ["light3", "light2", "light1", "base", "dark1", "dark2", "dark3"] as const;
@@ -67,7 +66,13 @@ export function WindowsTitleBar({ frame, children }: { frame: PlatformWindowFram
 
   return (
     <div className={css.titleBar} data-tauri-drag-region data-select="chrome" data-testid="windows-title-bar">
-      <img className={css.appMark} src={appIcon} width={16} height={16} alt="" draggable={false} data-tauri-drag-region />
+      <span className={css.appMark} data-tauri-drag-region>
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+          <rect width="20" height="20" rx="5" fill="#006c79" />
+          <path d="M3 11Q6.5 1 10 10T17 9" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+        wave-hcu
+      </span>
       {children}
       <div className={css.dragSpace} data-tauri-drag-region />
       <div className={css.captions}>
