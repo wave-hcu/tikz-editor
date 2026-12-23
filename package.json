@@ -129,6 +129,7 @@
     "dev:ipad": "npm run -w @tikz-editor/ipad tauri:ios:dev",
     "build:landing": "npm run -w @tikz-editor/landing build",
     "capture:landing-screenshots": "npm run -w @tikz-editor/landing capture:screenshots --",
+    "build:windows": "npm run -w @tikz-editor/desktop tauri:build:portable -- --ci -- --locked && powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File apps/desktop/scripts/package-portable.ps1",
     "build:desktop": "npm run -w @tikz-editor/desktop tauri:build",
     "build:ipad": "npm run -w @tikz-editor/ipad tauri:ios:build",
     "test:e2e": "npm run -w @tikz-editor/web test:e2e --",
