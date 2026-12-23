@@ -42,6 +42,11 @@ jobs:
           npm run -w @tikz-editor/desktop tauri:build -- --ci --bundles app --config '{"bundle":{"createUpdaterArtifacts":false}}' -- --locked
           app="apps/desktop/src-tauri/target/release/bundle/macos/TikZ Editor.app"
           test -x "$app/Contents/MacOS/tikz-editor"
+          icon=$(plutil -extract CFBundleIconFile raw "$app/Contents/Info.plist")
+          iconset="$RUNNER_TEMP/wave-hcu.iconset"
+          iconutil -c iconset "$app/Contents/Resources/${icon%.icns}.icns" -o "$iconset"
+          test -s "$iconset/icon_16x16.png"
+          test -s "$iconset/icon_512x512@2x.png"
           ditto -c -k --keepParent "$app" "$RUNNER_TEMP/TikZ-Editor.zip"
           unzip -tq "$RUNNER_TEMP/TikZ-Editor.zip"
 
