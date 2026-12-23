@@ -32,17 +32,7 @@ jobs:
 
       - name: Build and check portable Windows x64 ZIP
         if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          npm run -w @tikz-editor/desktop tauri:build:portable -- --ci -- --locked
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $out = Join-Path $env:RUNNER_TEMP 'portable'
-          ./apps/desktop/scripts/package-portable.ps1 -OutputDirectory $out
-          $zip = Get-ChildItem $out -Filter '*.zip'
-          if ($zip.Count -ne 1) { throw 'Expected one portable ZIP' }
-          Expand-Archive $zip.FullName "$out/check"
-          if (!(Test-Path "$out/check/tikz-editor.exe")) { throw 'Missing executable' }
-          Get-FileHash $zip.FullName
+        run: npm run build:windows
 
       - name: Build and check macOS app
         if: runner.os == 'macOS'
