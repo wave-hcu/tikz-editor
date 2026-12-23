@@ -42,7 +42,9 @@ try {
   Compress-Archive -Path (Join-Path $staging "*") -DestinationPath $archive -Force
   # Verify the archive that users will extract, including the packaged instructions.
   $check = Join-Path $staging "check"
-  Expand-Archive -LiteralPath $archive -DestinationPath $check
+  # Use the two-argument API available in both Windows PowerShell 5.1 and PowerShell 7.
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  [System.IO.Compression.ZipFile]::ExtractToDirectory($archive, $check)
   foreach ($name in @("tikz-editor.exe", "README.txt")) {
     $source = Get-FileHash -LiteralPath (Join-Path $staging $name)
     $extracted = Get-FileHash -LiteralPath (Join-Path $check $name)
