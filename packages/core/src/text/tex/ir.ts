@@ -128,6 +128,7 @@ export type SimpleTexScopePathRole =
   | {
       readonly kind: "trivlist";
       readonly noParList?: boolean;
+      readonly color?: string;
       readonly envName: SimpleTexTrivlistEnvironmentName;
       readonly depth: number;
       readonly alignment: TexParagraphAlignment;
@@ -789,6 +790,7 @@ export interface SimpleTexPlaceholderBlockItem extends SimpleTexSourceRange {
 }
 
 export interface SimpleTexDisplayMathState {
+  readonly preDisplayAlignment?: TexParagraphAlignment;
   readonly startsAfterExplicitPar?: boolean;
   readonly fontSizePt?: TexLength;
   readonly baselineSkip?: TexLength;
@@ -952,11 +954,20 @@ export interface SimpleTexListTopology {
   readonly items: readonly SimpleTexListItemTopology[];
 }
 
+/** The outer environment whose end follows the final material in this chunk.
+ * Inner list roles can be flattened for layout, so capture the actual owner
+ * while the parser still has the full environment stack. */
+export type SimpleTexClosingScope = Extract<SimpleTexScopePathRole, { kind: "list" | "trivlist" }> & {
+  /** A nested list ended at the same material boundary. */
+  readonly innerListDepth?: number;
+};
+
 export interface SimpleTexParagraphBlockScanResult {
   readonly blocks: readonly SimpleTexParagraphBlock[];
   readonly items: readonly SimpleTexBlockItem[];
   readonly partialFallbackSupported: boolean;
   readonly unsupportedCommand: boolean;
+  readonly closingScope?: SimpleTexClosingScope;
   /** List environments the scan closed, in source order; absent when the scan aborted. */
   readonly listStructure?: readonly SimpleTexListTopology[];
 }
@@ -968,6 +979,7 @@ export interface SimpleTexParagraphIr {
   readonly items: readonly SimpleTexBlockItem[];
   readonly partialFallbackSupported: boolean;
   readonly unsupportedCommand: boolean;
+  readonly closingScope?: SimpleTexClosingScope;
   readonly listStructure?: readonly SimpleTexListTopology[];
 }
 
@@ -1041,6 +1053,8 @@ let activeBoxInheritedOptions: Pick<SimpleTexParagraphIrOptions, "fontSizePt" | 
 export interface SimpleTexParagraphIrOptions {
   readonly boxesClearingPendingItemLabels?: readonly number[];
   readonly inheritedItemLabels?: readonly SimpleTexListContext[];
+  /** Active counters can outlive a deferred label, e.g. in a sibling column. */
+  readonly inheritedEnumerateCounters?: readonly number[];
   readonly listBodyFontSizes?: readonly (number | undefined)[];
   readonly listBodyBaselineSkips?: readonly (number | undefined)[];
   readonly listBodyDisplaySkipCommands?: readonly (SimpleTexDisplayMathState["displaySkipCommand"] | undefined)[];
@@ -1444,7 +1458,7 @@ function buildSimpleTexParagraphIr(
       options?.descriptionLabelWidthPt ?? null,
       [...(options?.descriptionLabelWidths ?? [])],
       options?.listDimensionFontSizePt ?? null, options?.listLabelSepEm ?? null,
-      options?.boxesClearingPendingItemLabels, options?.inheritedItemLabels, options?.fontSizePt, options?.baselineSkipPt, options?.namedFontSizes, options?.fontFamilyCommands ? [...options.fontFamilyCommands].sort() : null, options?.listBodyFontSizes, options?.listBodyBaselineSkips, options?.listBodyDisplaySkipCommands, options?.groupListItemBodies,
+      options?.boxesClearingPendingItemLabels, options?.inheritedItemLabels, options?.inheritedEnumerateCounters, options?.fontSizePt, options?.baselineSkipPt, options?.namedFontSizes, options?.fontFamilyCommands ? [...options.fontFamilyCommands].sort() : null, options?.listBodyFontSizes, options?.listBodyBaselineSkips, options?.listBodyDisplaySkipCommands, options?.groupListItemBodies,
     ])
     : null;
   if (key !== null) {
@@ -1501,6 +1515,7 @@ function buildSimpleTexParagraphIrForRange(
       blockScan.partialFallbackSupported &&
       simpleTexBlockItemsContainPlaceholder(blockScan.items),
     unsupportedCommand: nodeScan.unsupportedCommand || blockScan.unsupportedCommand,
+    ...(blockScan.closingScope ? { closingScope: blockScan.closingScope } : {}),
     ...(blockScan.listStructure ? { listStructure: blockScan.listStructure } : {}),
   };
 }
@@ -5025,6 +5040,8 @@ function buildSimpleTexParagraphBlocksFromNodes(
   };
   const blocks: SimpleTexParagraphBlock[] = [];
   const items: SimpleTexBlockItem[] = [];
+  let innerClosingList: { depth: number; itemCount: number } | undefined;
+  let closing: { scope: SimpleTexClosingScope; itemCount: number } | undefined;
   let unsupportedCommand = false;
   const scanState = { aborted: false };
   interface ActiveSimpleTexList {
@@ -5047,6 +5064,7 @@ function buildSimpleTexParagraphBlocksFromNodes(
     fontState?: SimpleTexFontState;
   }
   interface ActiveSimpleTexEnvironment {
+    readonly noParList: boolean;
     readonly name: SimpleTexEnvironmentName;
     readonly scopeRole: Exclude<SimpleTexScopePathRole, { readonly kind: "list-item" }>;
   }
@@ -5302,7 +5320,7 @@ function buildSimpleTexParagraphBlocksFromNodes(
           ownLeftMarginEm: parent.ownLeftMarginEm, totalLeftMarginEm: parent.totalLeftMarginEm,
           fontSizePt: parent.fontSizePt, labelFontSizePt: parent.labelFontSizePt ?? parent.fontSizePt, listStart: parent.sourceStart,
           ...(parent.itemCommandSpan ? { itemCommandSpan: parent.itemCommandSpan } : {}),
-          ...(parent.kind === "enumerate" ? { enumerateCounters: listStack.slice(0, depthIndex + 1).filter(entry => entry.kind === "enumerate").map(entry => entry.labelCounter) } : {}),
+          ...(parent.kind === "enumerate" ? { enumerateCounters: [...inheritedCounters, ...listStack.slice(0, depthIndex + 1).filter(entry => entry.kind === "enumerate").map(entry => entry.labelCounter)] } : {}),
           ...(parent.enumerateTemplate ? { enumerateTemplate: parent.enumerateTemplate } : {}),
           ...(pending.label ? { label: pending.label } : {}) });
         pending.show = false;
@@ -5407,7 +5425,7 @@ function buildSimpleTexParagraphBlocksFromNodes(
     }
     return {
       kind: activeList.kind,
-      ...(activeList.kind === "enumerate" ? { enumerateCounters: listStack.filter(entry => entry.kind === "enumerate").map(entry => entry.labelCounter) } : {}),
+      ...(activeList.kind === "enumerate" ? { enumerateCounters: [...inheritedCounters, ...listStack.filter(entry => entry.kind === "enumerate").map(entry => entry.labelCounter)] } : {}),
       fontDepth: listStack.filter(entry => entry.kind === "itemize" || entry.kind === "enumerate").length,
       ...(activeList.enumerateTemplate !== undefined ? { enumerateTemplate: activeList.enumerateTemplate } : {}),
       depth: activeList.depth,
@@ -5514,11 +5532,12 @@ function buildSimpleTexParagraphBlocksFromNodes(
   };
 
   const beginTrivlist = (
-    name: SimpleTexTrivlistEnvironmentName
+    name: SimpleTexTrivlistEnvironmentName, color?: string
   ): Extract<SimpleTexScopePathRole, { readonly kind: "trivlist" }> => {
     const depth = scopeStack.filter((role) => role.kind === "trivlist").length + 1;
     return {
       kind: "trivlist",
+      ...(color !== undefined ? { color } : {}),
       ...(pendingListShowLabel || inheritedItemLabels.length > 0 ? { noParList: true } : {}),
       envName: name,
       depth,
@@ -5526,6 +5545,9 @@ function buildSimpleTexParagraphBlocksFromNodes(
     };
   };
 
+  // The enclosing enumerate counters remain active after the transferred
+  // label is consumed by the first paragraph of an external box.
+  const inheritedCounters = options?.inheritedItemLabels?.filter(label => label.kind === "enumerate").at(-1)?.enumerateCounters ?? options?.inheritedEnumerateCounters ?? [];
   let inheritedItemLabels = [...(options?.inheritedItemLabels ?? [])];
   const consumedTrivlistLabels = new Set<SimpleTexScopePathRole>();
   let prefix = consumeParagraphPrefix(0);
@@ -5658,6 +5680,7 @@ function buildSimpleTexParagraphBlocksFromNodes(
         break;
       }
       const displayState = sizeAt(node.sourceStart);
+      const preDisplayAlignment = hasAlignmentGroups ? alignmentAt(node.sourceStart).alignment : prefix.alignment;
       const list = listStack.at(-1);
       const useListFont = list !== undefined && (displayState.selectionFrom ?? -1) < list.sourceStart;
       const displaySize = useListFont ? list.fontSizePt : displayState.sizePt;
@@ -5667,6 +5690,7 @@ function buildSimpleTexParagraphBlocksFromNodes(
       items.push({
         kind: "display-math",
         fontSizePt: displaySize,
+        ...(preDisplayAlignment !== undefined ? { preDisplayAlignment } : {}),
         ...(previousParagraphBlockEnd !== undefined && hasExplicitParagraphBoundaryBetween(previousParagraphBlockEnd, node.sourceStart) ? { startsAfterExplicitPar: true } : {}),
         ...(displaySkip !== undefined ? { baselineSkip: displaySkip } : {}),
         ...(displaySkipCommand !== undefined ? { displaySkipCommand } : {}),
@@ -5683,6 +5707,9 @@ function buildSimpleTexParagraphBlocksFromNodes(
       prefix = consumeParagraphPrefix(index + 1);
       blockStart = sourceStartForNodeIndex(prefix.start);
       currentNoIndent = true;
+      // The next explicit paragraph break is relative to this display,
+      // even if the vertical list began with math and has no text yet.
+      previousParagraphBlockEnd = node.sourceEnd;
       horizontalModeResumedAfterDisplay = true;
       index = prefix.start;
       continue;
@@ -5728,11 +5755,12 @@ function buildSimpleTexParagraphBlocksFromNodes(
         break;
       }
       if (node.boundary === "begin") {
+        const noParList = pendingListShowLabel || inheritedItemLabels.length > 0;
         let scopeRole: ActiveSimpleTexEnvironment["scopeRole"];
         if (isSimpleTexQuoteEnvironmentName(node.name)) {
           scopeRole = beginQuote(node.name);
         } else if (isSimpleTexTrivlistEnvironmentName(node.name)) {
-          scopeRole = beginTrivlist(node.name);
+          scopeRole = beginTrivlist(node.name, sizeAt(node.sourceStart).color);
         } else if (isSimpleTexListEnvironmentName(node.name)) {
           scopeRole = beginList(node.name, node.sourceStart, options?.enumerateMiniTemplates ? node.enumerateTemplate : undefined);
           listTopologyStack.push({
@@ -5746,7 +5774,7 @@ function buildSimpleTexParagraphBlocksFromNodes(
           scanState.aborted = true;
           break;
         }
-        environmentStack.push({ name: node.name, scopeRole });
+        environmentStack.push({ name: node.name, scopeRole, noParList });
         scopeStack.push(scopeRole);
       } else {
         const openEnvironment = environmentStack.pop();
@@ -5760,6 +5788,14 @@ function buildSimpleTexParagraphBlocksFromNodes(
           unsupportedCommand = true;
           scanState.aborted = true;
           break;
+        }
+        if (scopeStack.length === 0 && (openScope.kind === "list" || openScope.kind === "trivlist")) {
+          const innerListDepth = innerClosingList?.itemCount === items.length ? innerClosingList.depth : undefined;
+          closing = { scope: innerListDepth ? { ...openScope, innerListDepth } : openScope, itemCount: items.length };
+          innerClosingList = undefined;
+        } else if (openScope.kind === "list" && !openEnvironment.noParList) {
+          // A list starting directly on a pending item omits its closing skip.
+          innerClosingList = { depth: openScope.depth, itemCount: items.length };
         }
         if (isSimpleTexQuoteEnvironmentName(node.name)) {
           endQuote(node.name);
@@ -5968,10 +6004,14 @@ function buildSimpleTexParagraphBlocksFromNodes(
           fontSizePt: list.fontSizePt, labelFontSizePt: list.labelFontSizePt ?? list.fontSizePt, listStart: list.sourceStart,
           ...(list.itemCommandSpan ? { itemCommandSpan: list.itemCommandSpan } : {}),
           ...(list.enumerateTemplate ? { enumerateTemplate: list.enumerateTemplate } : {}),
-          ...(list.kind === "enumerate" ? { enumerateCounters: listStack.slice(0, depthIndex + 1).filter(entry => entry.kind === "enumerate").map(entry => entry.labelCounter) } : {}),
+          ...(list.kind === "enumerate" ? { enumerateCounters: [...inheritedCounters, ...listStack.slice(0, depthIndex + 1).filter(entry => entry.kind === "enumerate").map(entry => entry.labelCounter)] } : {}),
           ...(pending.label ? { label: pending.label } : {}) });
       }
       const clearsPendingLabels = options?.boxesClearingPendingItemLabels?.includes(node.sourceStart);
+      // An alignment also starts an anonymous item. Its empty label still
+      // puts the consuming list on LaTeX's no-paragraph path.
+      const consumesAlignment = clearsPendingLabels && scopeStack.some(role =>
+        role.kind === "trivlist" && !consumedTrivlistLabels.has(role));
       const consumedItemLabels = clearsPendingLabels ? pendingItemLabels : [];
       if (clearsPendingLabels) {
         inheritedItemLabels = [];
@@ -5998,7 +6038,7 @@ function buildSimpleTexParagraphBlocksFromNodes(
         ...currentSimpleTexBlockItemScope(),
         items: body.items,
         ...(pendingItemLabels.length ? { pendingItemLabels } : {}),
-        ...(consumedItemLabels.length ? { consumedItemLabels } : {}),
+        ...(consumedItemLabels.length || consumesAlignment ? { consumedItemLabels } : {}),
       });
       unsupportedCommand ||= node.body.unsupportedCommand;
       prefix = consumeParagraphPrefix(index + 1);
@@ -6050,6 +6090,10 @@ function buildSimpleTexParagraphBlocksFromNodes(
     items,
     partialFallbackSupported: unsupportedCommand && !scanState.aborted,
     unsupportedCommand,
+    // Comments, group ends and empty paragraphs add no material. Explicit
+    // vertical skips follow the closing glue without replacing its owner.
+    ...(!scanState.aborted && closing && items.slice(closing.itemCount).every(item =>
+      item.kind === "vertical-glue" || item.kind === "penalty") ? { closingScope: closing.scope } : {}),
     ...(scanState.aborted || completedListTopologies.length === 0
       ? {}
       : { listStructure: completedListTopologies }),

@@ -42,6 +42,7 @@ import {
   prepareSimpleTexLayoutScope,
   type TexVListLayout,
 } from "./vlist/index.js";
+import { resolveTexClosingGlue, type TexClosingGlue } from "./vlist/spacing.js";
 import { texLength } from "./coordinates.js";
 import {
   texDimensionContextForFont,
@@ -50,6 +51,7 @@ import {
 
 export interface TexParagraphLayoutOptions {
   readonly boxesClearingPendingItemLabels?: readonly number[];
+  readonly inheritedEnumerateCounters?: readonly number[];
   readonly inheritedItemLabels?: SimpleTexParagraphIrOptions["inheritedItemLabels"];
   readonly commitPostDisplayParagraph?: NonNullable<TexLayoutIrOptions["commitPostDisplayParagraph"]>;
   readonly resolveBlockBox?: NonNullable<TexLayoutIrOptions["resolveBlockBox"]>;
@@ -92,6 +94,7 @@ export interface TexParagraphLayoutResult<Space extends SourceCoordinateSpace = 
   readonly supported: boolean;
   readonly report: ParagraphLayoutReport<Space> | null;
   readonly vlistLayout?: TexVListLayout<Space>;
+  readonly closingGlue?: TexClosingGlue;
   readonly fallbackReason: string | null;
   readonly shapedRuns: ReadonlyMap<number, ShapedTexTextRun>;
   readonly errors: readonly string[];
@@ -141,6 +144,7 @@ export function layoutSimpleTexParagraph(
       ...(options.listProfile?.bodyBaselineSkipPtByDepth ? { listBodyBaselineSkips: options.listProfile.bodyBaselineSkipPtByDepth } : {}),
       ...(options.listProfile?.bodyDisplaySkipCommandByDepth ? { listBodyDisplaySkipCommands: options.listProfile.bodyDisplaySkipCommandByDepth } : {}),
       ...(options.listProfile?.groupItemBodies ? { groupListItemBodies: true } : {}),
+      ...(options.inheritedEnumerateCounters ? { inheritedEnumerateCounters: options.inheritedEnumerateCounters } : {}),
       ...(options.inheritedItemLabels ? { inheritedItemLabels: options.inheritedItemLabels } : {}),
       ...(options.boxesClearingPendingItemLabels ? { boxesClearingPendingItemLabels: options.boxesClearingPendingItemLabels } : {}),
       fontSizePt: texFontSizePt(font),
@@ -322,6 +326,8 @@ export function layoutSimpleTexParagraph(
 
   const report = remapParagraphLayoutReportSourceMap(reportAssembly.report, options.sourceMap);
   const vlistLayout = remapTexVListLayoutSourceMap(reportAssembly.layout, options.sourceMap);
+  const closingGlue = analysis.ir?.closingScope && options.listProfile
+    ? resolveTexClosingGlue(analysis.ir.closingScope, options.listProfile, vlistLayout) : undefined;
   const listStructure = remapSimpleTexListStructureSourceMap(
     analysis.ir?.listStructure,
     options.sourceMap
@@ -333,6 +339,7 @@ export function layoutSimpleTexParagraph(
     fallbackReason: null,
     shapedRuns: reportAssembly.combined.shapedRuns,
     errors: reportAssembly.combined.errors,
+    ...(closingGlue ? { closingGlue } : {}),
     ...(listStructure ? { listStructure: listStructure } : {}),
   };
 }

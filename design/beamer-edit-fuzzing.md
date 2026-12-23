@@ -76,7 +76,7 @@ retains the original mismatch and any reduction checkpoints.
 The independent TeX reducer is supervised separately:
 
 ```sh
-npm run reduce:beamer-fidelity -- \
+node scripts/reduce-beamer-fidelity.mjs \
   --input test/fixtures/beamer/fuzz-findings-v3/titlepage-after-prose-reduced.tex \
   --anchor '\titlepage' --witness Probe --budget 32 \
   --timeout-ms 600000 --heap-mb 1536 \
@@ -144,7 +144,9 @@ The nightly/weekly `beamer-edit-feedback` CI job restores and saves the corpus,
 runs one worker, and uploads both corpus observations and complete campaign
 artifacts on failure. Nightly runs use 49 fresh sequences with 28 edits;
 weekly runs use 64 sequences with 96 edits. Both add bounded corpus replays and
-16 mutations. This job tests cache consistency; the separate Beamer LuaLaTeX
+16 mutations. Each edit budget has its own corpus cache because mutations
+retain the parent’s actions and weekly sequences can exceed the nightly
+worker timeout. This job tests cache consistency. The separate Beamer LuaLaTeX
 job continues checking rendering fidelity.
 
 Warm/cold agreement cannot reveal a semantic error shared by both computations.

@@ -21,35 +21,31 @@ export function blockPaintProbes(render, nativeTrace, oracleTrace) {
         render.layout.items.some(item => item.paragraphId === p.paragraphId && item.parentId === block.id));
       if (!paragraph || paragraph.bounds.height <= 0) continue;
       const bounds = paragraph.bounds;
-      for (const fraction of [.5, .25, .75]) {
-        const y = bounds.y + bounds.height * fraction;
-        let point = null;
-        for (let x = bounds.x + bounds.width - 8; x >= bounds.x + 8; x -= 4) {
-          if (!nestedBlocks.some(item => x >= item.bounds.x - 6 && x <= item.bounds.x + item.bounds.width + 6 &&
-              y >= item.bounds.y - 6 && y <= item.bounds.y + item.bounds.height + 6) &&
-              !painted.some(rect => x >= rect.x - 4 && x <= rect.x + rect.width + 4 && y >= rect.y - 4 && y <= rect.y + rect.height + 4) &&
-              !glyphs.some(g => x >= g.x - 2 && x <= g.x + g.width + 2 &&
-              y >= g.y - g.height - 2 && y <= g.y + g.depth + 2)) {
+      // A diagram's strokes are not in the glyph trace. Prefer exposed
+      // background, including a narrower gutter on heavily shrunk slides.
+      let point = null;
+      search: for (const inset of [8, 4]) {
+        for (const fraction of [.5, .25, .75]) {
+          const y = bounds.y + bounds.height * fraction;
+          for (let x = bounds.x + bounds.width - inset; x >= bounds.x + inset; x -= 4) {
+            if (nestedBlocks.some(item => x >= item.bounds.x - 6 && x <= item.bounds.x + item.bounds.width + 6 &&
+                y >= item.bounds.y - 6 && y <= item.bounds.y + item.bounds.height + 6) ||
+                glyphs.some(g => x >= g.x - 2 && x <= g.x + g.width + 2 &&
+                y >= g.y - g.height - 2 && y <= g.y + g.depth + 2)) continue;
+            if (painted.some(box => x >= box.x - 4 && x <= box.x + box.width + 4 &&
+                y >= box.y - 4 && y <= box.y + box.height + 4)) continue;
             point = { x, y };
-            break;
+            break search;
           }
         }
-        if (point) { probes.push({ id: `${block.id}:${role}`, ...point }); break; }
       }
+      if (point) probes.push({ id: `${block.id}:${role}`, ...point });
     }
   }
   return probes;
 }
 
-function pixelRgb(path, x, y) {
-  const values = execFileSync("magick", [path, "-crop", `3x3+${x - 1}+${y - 1}`,
-    "+repage", "-format", "%[fx:mean.r*255] %[fx:mean.g*255] %[fx:mean.b*255]", "info:"],
-  { encoding: "utf8" }).trim().split(/\s+/u).map(Number);
-  if (values.length !== 3 || !values.every(Number.isFinite)) throw new Error("Invalid paint probe RGB.");
-  return values;
-}
-
-export function compareBlockPaint(render, nativeTrace, oracleTrace, nativePng, oraclePng, width, height, additionalProbes = [], paintImages = false) {
+function paintProbes(render, nativeTrace, oracleTrace, additionalProbes, paintImages) {
   const automaticProbes = blockPaintProbes(render, nativeTrace, oracleTrace);
   if (paintImages) for (const graphic of nativeTrace.rectangles.filter(rect => rect.role === "image")) {
     const points = graphic.paintProbes ?? [.25, .75].flatMap(y => [.25, .75].map(x => ({ x: graphic.x + graphic.width * x, y: graphic.y + graphic.height * y })));
@@ -65,14 +61,50 @@ export function compareBlockPaint(render, nativeTrace, oracleTrace, nativePng, o
     }
     ids.add(probe.id);
   }
-  const samples = [...automaticProbes, ...additionalProbes].map(probe => {
+  return [...automaticProbes, ...additionalProbes];
+}
+
+function readRgb(path, width, height) {
+  const size = width * height * 3;
+  const pixels = execFileSync("magick", [path, "-alpha", "off", "-depth", "8", "rgb:-"], { maxBuffer: size + 1 });
+  if (pixels.length !== size) throw new Error("Invalid paint mask dimensions.");
+  return pixels;
+}
+
+// ImageMagick's former 3x3 crop and %[fx:mean.r*255] use six significant
+// digits. Clip the sampling window at page boundaries.
+export function sampleRgb(pixels, width, height, x, y) {
+  const sum = [0, 0, 0];
+  let count = 0;
+  for (let row = Math.max(0, y - 1); row <= Math.min(height - 1, y + 1); row++) {
+    for (let column = Math.max(0, x - 1); column <= Math.min(width - 1, x + 1); column++) {
+      const offset = (row * width + column) * 3;
+      for (let channel = 0; channel < 3; channel++) sum[channel] += pixels[offset + channel];
+      count++;
+    }
+  }
+  if (!count) throw new Error("Paint probe falls outside the page.");
+  return sum.map(value => Number((value / count).toPrecision(6)));
+}
+
+/** Decode each page once for all colour masks and block/image samples.
+ * Compact comparisons can defer rasterization until a probe needs it. */
+export function measureBeamerPaint(render, nativeTrace, oracleTrace, width, height, options, rasterize) {
+  const probes = paintProbes(render, nativeTrace, oracleTrace, options.paintProbes ?? [], options.paintImages);
+  const colors = options.paintColors ?? [];
+  if (!probes.length && !colors.length) return { paint: { tolerance: 2, samples: [] }, colorMasks: [] };
+  const raster = rasterize();
+  const nativePixels = raster.nativePixels ?? readRgb(raster.nativePng, width, height);
+  const oraclePixels = raster.oraclePixels ?? readRgb(raster.oraclePng, width, height);
+  const samples = probes.map(probe => {
     const x = Math.round(probe.x * width / render.svg.viewBox.width);
     const y = Math.round(probe.y * height / render.svg.viewBox.height);
-    const native = pixelRgb(nativePng, x, y);
-    const oracle = pixelRgb(oraclePng, x, y);
+    const native = sampleRgb(nativePixels, width, height, x, y);
+    const oracle = sampleRgb(oraclePixels, width, height, x, y);
     return { ...probe, native, oracle, maxChannelDelta: Math.max(...native.map((v, i) => Math.abs(v - oracle[i]))) };
   });
-  return { tolerance: 2, samples };
+  const colorMasks = colors.map(({ color }) => compareColorPixels(nativePixels, oraclePixels, color, width));
+  return { paint: { tolerance: 2, samples }, colorMasks };
 }
 
 export function paintContractFailures(paint) {
@@ -84,9 +116,7 @@ export function paintContractFailures(paint) {
  * Independent of text tracing and its deliberately untraced PGF regions. */
 export function compareColorMasks(nativePng, oraclePng, width, height, colors = []) {
   if (!colors.length) return [];
-  const read = path => execFileSync("magick", [path, "-alpha", "off", "-depth", "8", "rgb:-"], { maxBuffer: width * height * 3 + 1 });
-  const native = read(nativePng), oracle = read(oraclePng);
-  if (native.length !== width * height * 3 || oracle.length !== native.length) throw new Error("Invalid paint mask dimensions.");
+  const native = readRgb(nativePng, width, height), oracle = readRgb(oraclePng, width, height);
   return colors.map(({ color }) => compareColorPixels(native, oracle, color, width));
 }
 
@@ -94,7 +124,8 @@ export function compareColorPixels(native, oracle, color, width) {
   if (!/^#[0-9a-f]{6}$/iu.test(color)) throw new Error("Invalid paint-mask color.");
   if (native.length !== oracle.length || native.length % 3 !== 0) throw new Error("Invalid RGB pixels.");
   const target = [1, 3, 5].map(index => Number.parseInt(color.slice(index, index + 2), 16));
-  const matches = (pixels, index) => target.every((channel, offset) => Math.abs(pixels[index + offset] - channel) <= 2);
+  const matches = (pixels, index) => Math.abs(pixels[index] - target[0]) <= 2 &&
+    Math.abs(pixels[index + 1] - target[1]) <= 2 && Math.abs(pixels[index + 2] - target[2]) <= 2;
   const pixelCount = native.length / 3;
   const edgeTolerancePx = width === undefined ? 0 : 1;
   const gridWidth = width ?? pixelCount;

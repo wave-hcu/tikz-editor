@@ -19,7 +19,7 @@ export type PosterPlan = {
   };
   custom: [number, number] | null;
   mainModeNoise: boolean;
-  columns: { kind: string; title: string; body: { kind: string; family?: string; text: string; images?: number; witnesses: string[] } }[][];
+  columns: { kind: string; title: string; body: { kind: string; family?: string; text: string; images?: number; paintSpanCm?: number; witnesses: string[] } }[][];
   separators: "macro" | "explicit" | "none"; align: string; vfill: boolean;
   colorbox: { column: number; text: string } | null;
   inputBlock: number | null; preambleInput: boolean; logoAddto: "preamble" | "body" | null;
@@ -32,4 +32,4 @@ export function generatePosterPlans(options: { seed: number; cases: number; offs
 export function materializePosterPlan(plan: PosterPlan, options?: PosterMaterializeOptions): {
   source: string; files: Record<string, string>; images: number; paint: string[]; witnesses: string[]; blockKinds: string[];
 };
-export function generatePosterBeamerCases(options: { seed: number; cases: number; offset?: number }): BeamerFuzzCase[];
+export function iteratePosterBeamerCases(options: { seed: number; cases: number; offset?: number }): Generator<BeamerFuzzCase>;

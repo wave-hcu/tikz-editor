@@ -26,7 +26,7 @@ for (const [signal, code] of [["SIGINT", 130], ["SIGTERM", 143]]) {
 }
 
 function usage() {
-  return `Usage: npm run compare:beamer-corpus -- [options]
+  return `Usage: node scripts/compare-beamer-corpus.mjs [options]
 
   --index <file>      Default: artifacts/beamer-sources/deck-index.json.
   --input <file>      Check one file instead of the index (repeatable).
@@ -285,7 +285,7 @@ async function main() {
   }
   ensureDistBuildFresh(repoRoot);
   const rendererFingerprint = sha256(["core", "lezer-tex", "lezer-tikz"].map((name) => snapshotStamp(join(repoRoot, "packages", name, "dist"), true)).join(""));
-  const harnessFingerprint = sha256([scriptPath, join(repoRoot, "scripts/lib/beamer-corpus.mjs"), join(repoRoot, "scripts/compare-beamer-frame.mjs"), join(repoRoot, "scripts/probe-beamer-frame.mjs"), join(repoRoot, "scripts/lib/beamer-frame-oracle.mjs"), join(repoRoot, "scripts/lib/beamer-deck-context.mjs"), join(repoRoot, "scripts/lib/beamer-frame-compare.mjs")].map((path) => readFileSync(path, "utf8")).join(""));
+  const harnessFingerprint = sha256([scriptPath, join(repoRoot, "scripts/lib/beamer-corpus.mjs"), join(repoRoot, "scripts/compare-beamer-frame.mjs"), join(repoRoot, "scripts/probe-beamer-frame.mjs"), join(repoRoot, "scripts/lib/beamer-frame-oracle.mjs"), join(repoRoot, "scripts/lib/beamer-deck-context.mjs"), join(repoRoot, "scripts/lib/beamer-compile.mjs"), join(repoRoot, "scripts/lib/beamer-paint-compare.mjs"), join(repoRoot, "scripts/lib/beamer-frame-compare.mjs")].map((path) => readFileSync(path, "utf8")).join(""));
   const stamps = new Map();
   mkdirSync(options.outDir, { recursive: true });
   const decks = new Array(entries.length);

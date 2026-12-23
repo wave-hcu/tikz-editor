@@ -90,7 +90,10 @@ function blockBody(seed, random, plot = false) {
     const [generated] = generateBroadBeamerCases({ seed, cases: 1, families: [family] });
     const body = /\\begin\{frame\}([\s\S]*)\\end\{frame\}/u.exec(generated.source)?.[1];
     if (!body) throw new Error(`No frame body in broad family ${family}`);
-    return { kind: "broad", family, text: body, witnesses: generated.fixture.oracleText };
+    const { shape, width, height, transform } = generated.fixture.choices;
+    const scale = transform === "scale=.8" ? .8 : 1;
+    const paintSpanCm = scale * (shape === "circle" ? width : Math.min(width, height));
+    return { kind: "broad", family, text: body, witnesses: generated.fixture.oracleText, paintSpanCm };
   }
   if (roll < 8) {
     const image = imageProduction(random);
@@ -101,13 +104,16 @@ function blockBody(seed, random, plot = false) {
 }
 
 /** A plan per case; `materializePosterPlan` turns it into files. */
-export function generatePosterPlans({ seed, cases, offset = 0 }) {
+export function generatePosterPlans(options) {
+  return [...iteratePosterPlans(options)];
+}
+
+function* iteratePosterPlans({ seed, cases, offset = 0 }) {
   if (!Number.isSafeInteger(seed) || !Number.isSafeInteger(cases) || cases < 1) throw new Error("Require an integer seed and at least one poster case.");
   const random = rng(seed ^ 0x5eed9057);
   const pick = values => values[random(values.length)];
   const axes = Object.fromEntries(Object.entries(POSTER_AXES).map(([axis, values]) => [axis, cycler(values, random)]));
   const stockTheme = cycler(["default", "Berlin", "Madrid"], random);
-  const plans = [];
   for (let i = 0; i < cases; i++) {
     const index = offset + i;
     const family = POSTER_FAMILIES[i < POSTER_FAMILIES.length ? i : random(POSTER_FAMILIES.length)];
@@ -155,7 +161,7 @@ export function generatePosterPlans({ seed, cases, offset = 0 }) {
     });
     const blockCount = columns.reduce((n, blocks) => n + blocks.length, 0);
     const inputAt = family === "poster-input-block" || random(6) === 0 ? random(blockCount) : null;
-    plans.push({
+    yield {
       version: POSTER_GENERATOR_VERSION, seed, index, family, themeName,
       size, orientation, scale, classSize, theme, local,
       custom: size === "custom" ? pick(CUSTOM_SIZES) : null,
@@ -165,9 +171,8 @@ export function generatePosterPlans({ seed, cases, offset = 0 }) {
       inputBlock: inputAt,
       preambleInput: family === "poster-input-block" ? random(2) === 0 : random(8) === 0,
       logoAddto: family === "poster-headline-logo" && random(2) === 0 ? pick(["preamble", "body"]) : null,
-    });
+    };
   }
-  return plans;
 }
 
 const BLOCK_ROLES = { block: "block", alerted: "block alerted", example: "block example" };
@@ -414,14 +419,24 @@ export function materializePosterPlan(plan, options = {}) {
   return { source, files, images, paint, witnesses: [...witnesses], blockKinds: [...kinds] };
 }
 
-export function generatePosterBeamerCases({ seed, cases, offset = 0 }) {
-  return generatePosterPlans({ seed, cases, offset }).map(plan => {
+// A 0.32cm mark on landscape A0 spans only 5 pixels at the usual width.
+// Allow at least 11 pixels across the shorter side so even a triangle
+// has 20 solid pixels left after antialiasing. Keep the paint contract fixed.
+function posterPaintWidth(plan) {
+  const landscape = { a0: [118.9, 84.1], a1: [84.1, 59.4], a3: [42, 29.7] };
+  const widthCm = plan.custom?.[0] ?? landscape[plan.size][plan.orientation === "portrait" ? 1 : 0];
+  const span = Math.min(...plan.columns.flat().map(block => block.body.paintSpanCm ?? Infinity));
+  return Math.max(2000, Math.ceil(11 * widthCm / span));
+}
+
+export function* iteratePosterBeamerCases({ seed, cases, offset = 0 }) {
+  for (const plan of iteratePosterPlans({ seed, cases, offset })) {
     const { source, files, images, paint, witnesses } = materializePosterPlan(plan);
     const id = `poster-v${POSTER_GENERATOR_VERSION}-seed-${seed}-${String(plan.index).padStart(4, "0")}-${plan.family}`;
-    return { id, source, files, fixture: { id, file: `${id}.tex`, frame: 1, family: plan.family, pages: 1, images,
-      ...(paint.length ? { width: 2000, paintColors: paint.map(color => ({ color, visible: [true] })) } : {}),
+    yield { id, source, files, fixture: { id, file: `${id}.tex`, frame: 1, family: plan.family, pages: 1, images,
+      ...(paint.length ? { width: posterPaintWidth(plan), paintColors: paint.map(color => ({ color, visible: [true] })) } : {}),
       projectFiles: Object.keys(files).sort(),
       choices: { alignment: plan.align, spec: "1", width: 0, height: 0, fontSize: plan.classSize, theme: plan.theme, poster: plan },
       oracleText: witnesses } };
-  });
+  }
 }

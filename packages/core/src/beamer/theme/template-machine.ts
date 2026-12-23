@@ -86,13 +86,13 @@ export type TemplateEnvironment = {
   /**
    * `"size"`: a tikzpicture takes its size (nothing for `overlay`, the
    * rectangle of a leading `\useasboundingbox` otherwise) and is not drawn.
-   * Without it a tikzpicture is outside the vocabulary.
+   * Otherwise only a single solid filled rectangle can be painted.
    */
   tikzPictures?: "size";
 };
 
 export type TemplatePaint =
-  | { kind: "fill"; x: number; y: number; w: number; h: number; color: string; radius?: number }
+  | { kind: "fill"; x: number; y: number; w: number; h: number; color: string; radius?: number; tikzPath?: boolean }
   /** Where a block template's body begins. */
   | { kind: "slot"; x: number; y: number; w: number }
   | {
@@ -123,6 +123,8 @@ export type TemplateBox = {
   paint: TemplatePaint[];
   /** Depth of the last box in a packed list: the `\prevdepth` the list leaves. */
   lastDepth?: number;
+  /** Final vertical glue that a containing minipage can remove with \unskip. */
+  trailingGlue?: number;
   /** Baseline skip glue before this box uses, when it is not the list's own. */
   baselineSkip?: number;
 };
@@ -738,6 +740,13 @@ export class TemplateMachine {
   private emit(frag: TemplateFrag, space: boolean): void {
     const para = this.frame().para;
     if (!para) return;
+    // A group can select the first visible run's font after leading glue.
+    // At a following \hfill the group is closed. Measure the next run
+    // (including spaces around logos) in the restored font.
+    if (!para.inline && para.visible && para.open === 0 && frag.text.trim() === "\\hfill" &&
+        para.startFont !== this.registers.font) {
+      this.beginInlineText(para);
+    }
     if (para.inline) { this.inlineMaterial(para, frag, space); return; }
     if (!space && !/^\\(?:hspace|hfill|quad|qquad|enspace)(?![A-Za-z@])/u.test(frag.text)) {
       if (!para.visible && para.leadingBreaks.length > 0) { para.pieces.push(...para.leadingBreaks); para.leadingBreaks = []; }
@@ -767,7 +776,9 @@ export class TemplateMachine {
     para.inline ??= this.ruleLine(para);
     if (para.inline) {
       this.closeTextRun(para);
-      this.append(frame, this.packInlineLine(para.inline, x, width), 0, registers.normalBaselineSkip, true);
+      for (const line of this.inlineLines(para.inline, width)) {
+        this.append(frame, this.packInlineLine(line, x, width), 0, registers.normalBaselineSkip, true);
+      }
     } else if (!para.content) {
       box = { w: registers.hsize, h: 0, d: 0, firstH: 0, paint: [] };
       this.append(frame, box, 0, registers.normalBaselineSkip);
@@ -1827,9 +1838,8 @@ export class TemplateMachine {
 
   // -- TikZ pictures --------------------------------------------------------
 
-  /** A tikzpicture by its size alone (see `TemplateEnvironment.tikzPictures`); pgfpicture starts with \leavevmode. */
+  /** pgfpicture starts with \leavevmode and puts its baseline at the bottom of the bounding box. */
   private tikzPicture(): void {
-    if (this.env.tikzPictures !== "size") throw new TemplateUnsupported("\\begin{tikzpicture}");
     const reader = this.requireReader();
     const options = reader.peekChar() === "[" ? reader.readOptional() : null;
     const text = reader.frag.text;
@@ -1837,13 +1847,21 @@ export class TemplateMachine {
     if (end === null) throw new TemplateUnsupported("\\begin{tikzpicture} without \\end");
     const body = text.slice(reader.position, end.from);
     reader.position = end.to;
-    const size = tikzPictureSize(options?.text ?? "", body, expression => this.evaluateLength(this.expandFrag(fragGenerated(expression)).text));
+    const evaluate = (expression: string) => this.evaluateLength(this.expandFrag(fragGenerated(expression)).text);
+    const sizedOnly = this.env.tikzPictures === "size";
+    const rectangle = !sizedOnly && !options ? templateFillRectangle(body, evaluate) : null;
+    const size = sizedOnly ? tikzPictureSize(options?.text ?? "", body, evaluate) : rectangle;
     if (!size) throw new TemplateUnsupported("a tikzpicture without a bounding box");
+    const paint: TemplatePaint[] = [];
+    if (rectangle) {
+      const color = this.resolveColor(null, rectangle.color);
+      if (!color) throw new TemplateUnsupported("an unknown TikZ fill color");
+      paint.push({ kind: "fill", tikzPath: true, x: 0, y: 0, w: size.width, h: size.height, color });
+    }
     this.startPara();
     const para = this.frame().para;
     if (!para) throw new TemplateUnsupported("\\begin{tikzpicture}");
-    // The baseline is the bottom of the bounding box.
-    this.placeInline(para, { w: size.width, h: size.height, d: 0, firstH: size.height, paint: [] });
+    this.placeInline(para, { w: size.width, h: size.height, d: 0, firstH: size.height, paint });
   }
 
   // -- vboxes, minipages and parboxes ------------------------------------
@@ -1973,13 +1991,10 @@ export class TemplateMachine {
   /** A box in horizontal mode: the paragraph becomes a line of boxes, glue and runs of text. */
   private placeInline(para: Para, box: TemplateBox): void {
     if (!para.inline) {
-      const items: InlineItem[] = [];
       if (para.visible) {
-        // Text before the first box is a run of its own.
-        para.inline = items;
-        para.inlineMark = { at: 0, font: para.startFont, color: para.startText, text: true };
-        this.closeTextRun(para);
+        this.beginInlineText(para);
       } else {
+        const items: InlineItem[] = [];
         for (const piece of para.pieces) {
           const glue = this.inlineGlue(piece, piece.text === " " || piece.text === "\\ ");
           if (glue) items.push(glue);
@@ -1990,10 +2005,16 @@ export class TemplateMachine {
       }
       para.content = true;
     } else this.closeTextRun(para);
-    para.inline.push({ kind: "box", box });
+    para.inline?.push({ kind: "box", box });
     this.markInline(para);
     para.visible = true;
     para.lastSpace = false;
+  }
+
+  private beginInlineText(para: Para): void {
+    para.inline = [];
+    para.inlineMark = { at: 0, font: para.startFont, color: para.startText, text: true };
+    this.closeTextRun(para);
   }
 
   private markInline(para: Para): void {
@@ -2016,7 +2037,10 @@ export class TemplateMachine {
     // A space that ends the run is glue between it and the next item (the engine would drop it at a line end).
     let trailing: Extract<InlineItem, { kind: "glue" }> | null = null;
     const lastPiece = pieces[pieces.length - 1];
-    if (lastPiece && (lastPiece.text === " " || lastPiece.text === "\\ ")) { pieces = pieces.slice(0, -1); trailing = { kind: "glue", pt: templateFontUnits(this.registers.font).space, fill: 0, removable: true }; }
+    if (lastPiece && (lastPiece.text === " " || lastPiece.text === "\\ " || lastPiece.text.trim() === "\\hfill")) {
+      pieces = pieces.slice(0, -1);
+      trailing = this.inlineGlue(lastPiece, lastPiece.text.trim() !== "\\hfill");
+    }
     let depth = 0; let missing = 0;
     for (const piece of pieces) {
       if (piece.text === "{") depth += 1;
@@ -2105,11 +2129,27 @@ export class TemplateMachine {
     return items;
   }
 
-  /** A line of boxes at the paragraph's alignment, as TeX sets one that fits. */
-  private packInlineLine(items: InlineItem[], x: number, width: number): TemplateBox {
+  /** A full-width box after horizontal fill has to start its own line.
+   * A positive skip left after that box forces a final empty line. */
+  private inlineLines(items: InlineItem[], width: number): InlineItem[][] {
     // \par removes the glue that ends the line.
     const last = items[items.length - 1];
     if (last?.kind === "glue" && last.removable) items.pop();
+    const index = items.findIndex((item, i) => {
+      const before = items[i - 1];
+      return item.kind === "box" && Math.abs(item.box.w - width) < 1 / 65536 &&
+        before?.kind === "glue" && before.fill > 0 && before.removable;
+    });
+    if (index < 2) return [items];
+    const tail = items.slice(index + 1);
+    if (!tail.every(item => item.kind === "glue" && item.removable && item.pt >= 0)) return [items];
+    const lines = [items.slice(0, index - 1), items.slice(index, index + 1)];
+    if (tail.some(item => item.kind === "glue" && item.pt > 0)) lines.push([]);
+    return lines;
+  }
+
+  /** A line of boxes at the paragraph's alignment, as TeX sets one that fits. */
+  private packInlineLine(items: InlineItem[], x: number, width: number): TemplateBox {
     const natural = items.reduce((sum, item) => sum + (item.kind === "box" ? item.box.w : item.pt), 0);
     const fill = items.reduce((sum, item) => sum + (item.kind === "glue" ? item.fill : 0), 0);
     const extra = width - natural;
@@ -2325,7 +2365,9 @@ export class TemplateMachine {
         : { ...entry, x: entry.x + item.x, y: entry.y + top });
       d = item.box.d;
     }
-    return { w: width, h: x, d, firstH: firstBox?.h ?? x, paint, lastDepth };
+    const last = frame.items.at(-1);
+    return { w: width, h: x, d, firstH: firstBox?.h ?? x, paint, lastDepth,
+      ...(last?.kind === "glue" ? { trailingGlue: last.glue.pt } : {}) };
   }
 }
 
@@ -2352,6 +2394,19 @@ export function tikzPictureSize(options: string, body: string, evaluate: (expres
   if (splitTemplateOptions(options).some(([key]) => key === "overlay")) return { width: 0, height: 0 };
   const first = /^(?:\s|%[^\n]*\n)*\\(?:useasboundingbox|path\s*\[\s*use as bounding box\s*\])\s*\(([^()]*)\)\s*rectangle\s*\(([^()]*)\)\s*;/u.exec(body);
   if (!first) return null;
+  return templateRectangleSize(first[1] ?? "", first[2] ?? "", evaluate);
+}
+
+// A single untransformed fill has exactly the extent of its two corners.
+// Keep other pictures on the diagnostic path instead of discarding paths or options.
+function templateFillRectangle(body: string, evaluate: (expression: string) => number | null) {
+  const fill = /^\s*\\fill\s*\[\s*(?:fill\s*=\s*)?([\w.!-]+)\s*\]\s*\(([^()]*)\)\s*rectangle\s*\(([^()]*)\)\s*;\s*$/u.exec(body);
+  if (!fill) return null;
+  const size = templateRectangleSize(fill[2] ?? "", fill[3] ?? "", evaluate);
+  return size && { ...size, color: fill[1] ?? "" };
+}
+
+function templateRectangleSize(from: string, to: string, evaluate: (expression: string) => number | null) {
   const point = (text: string): [number, number] | null => {
     const parts = text.split(",");
     if (parts.length !== 2) return null;
@@ -2361,7 +2416,7 @@ export function tikzPictureSize(options: string, body: string, evaluate: (expres
     });
     return values[0] == null || values[1] == null ? null : [values[0], values[1]];
   };
-  const a = point(first[1] ?? ""); const b = point(first[2] ?? "");
+  const a = point(from); const b = point(to);
   if (!a || !b) return null;
   return { width: Math.abs(b[0] - a[0]), height: Math.abs(b[1] - a[1]) };
 }
@@ -2501,11 +2556,14 @@ export function findUnsupportedTemplateCommand(body: string, definitions: Templa
       const name = token.name;
       if (name === "begin" || name === "end") {
         const environment = reader.readGroup()?.text.trim() ?? "";
-        if (environment === "tikzpicture" && name === "begin" && options.tikzPictures === "size") {
-          // Sized, not drawn: the picture's contents are not run.
-          const pictureOptions = reader.peekChar() === "[" ? reader.readOptional()?.text ?? "" : "";
+        if (environment === "tikzpicture" && name === "begin") {
+          const pictureOptions = reader.peekChar() === "[" ? reader.readOptional() : null;
           const end = findTikzPictureEnd(text, reader.position);
-          if (!end || !tikzPictureSize(pictureOptions, text.slice(reader.position, end.from), () => 0)) return "a tikzpicture without a bounding box";
+          if (!end) return "a tikzpicture without a bounding box";
+          const body = text.slice(reader.position, end.from);
+          if (options.tikzPictures === "size") {
+            if (!tikzPictureSize(pictureOptions?.text ?? "", body, () => 0)) return "a tikzpicture without a bounding box";
+          } else if (pictureOptions || !templateFillRectangle(body, () => 0)) return "\\begin{tikzpicture}";
           reader.position = end.to;
           continue;
         }
