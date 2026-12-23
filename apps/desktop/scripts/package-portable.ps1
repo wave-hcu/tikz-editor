@@ -40,7 +40,18 @@ try {
   Copy-Item -LiteralPath $ExecutablePath -Destination (Join-Path $staging "tikz-editor.exe")
   Copy-Item -LiteralPath (Join-Path $PSScriptRoot "portable-README.txt") -Destination (Join-Path $staging "README.txt")
   Compress-Archive -Path (Join-Path $staging "*") -DestinationPath $archive -Force
+  # Verify the archive that users will extract, including the packaged instructions.
+  $check = Join-Path $staging "check"
+  Expand-Archive -LiteralPath $archive -DestinationPath $check
+  foreach ($name in @("tikz-editor.exe", "README.txt")) {
+    $source = Get-FileHash -LiteralPath (Join-Path $staging $name)
+    $extracted = Get-FileHash -LiteralPath (Join-Path $check $name)
+    if ($source.Hash -ne $extracted.Hash) {
+      throw "Portable ZIP verification failed for $name."
+    }
+  }
   Write-Output "Portable ZIP: $archive"
+  Write-Output "SHA256: $((Get-FileHash -LiteralPath $archive).Hash)"
 } finally {
   Remove-Item -LiteralPath $staging -Recurse -Force
 }
