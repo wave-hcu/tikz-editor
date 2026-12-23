@@ -331,21 +331,10 @@ export function createNativeDesktopMenuManager(options: {
     });
     addCommandRef(APP_MENU_COMMAND_IDS.OPEN_SETTINGS, { kind: "command", item: settingsItem });
 
-    const updateState = commandStates[APP_MENU_COMMAND_IDS.CHECK_FOR_UPDATES] ?? { enabled: false };
-    const updateItem = await menuApi.MenuItem.new({
-      id: "app.check-for-updates",
-      text: t("Check for Updates..."),
-      enabled: updateState.enabled,
-      action: () => {
-        dispatchCommand(APP_MENU_COMMAND_IDS.CHECK_FOR_UPDATES, "platform");
-      }
-    });
-    addCommandRef(APP_MENU_COMMAND_IDS.CHECK_FOR_UPDATES, { kind: "command", item: updateItem });
-
     return await menuApi.Submenu.new({
       id: "app",
       text: APP_DISPLAY_NAME,
-      items: [aboutItem, separator1, updateItem, settingsItem, separator2, quitItem]
+      items: [aboutItem, separator1, settingsItem, separator2, quitItem]
     });
   }
 

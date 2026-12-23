@@ -120,31 +120,13 @@ describe("app menu definition", () => {
     expect(APP_MENU_COMMAND_IDS.CHECK_FOR_UPDATES).toBe("help.check-for-updates");
   });
 
-  it("exposes Check for Updates in the Help menu for non-mac desktop targets", () => {
-    const helpSection = APP_MENU_DEFINITION.find((section) => section.id === "help");
-    expect(helpSection).toBeDefined();
-    const updateItem = helpSection?.items.find(
-      (item) => item.kind === "command" && item.commandId === APP_MENU_COMMAND_IDS.CHECK_FOR_UPDATES
-    );
-    expect(updateItem).toBeDefined();
-    if (!updateItem || updateItem.kind !== "command") {
-      throw new Error("Expected help.check-for-updates command item in Help menu.");
+  it("omits upstream update checks from wave-hcu desktop menus", () => {
+    for (const target of ["desktop-windows", "desktop-linux", "desktop-macos"] as const) {
+      const help = filterAppMenuDefinitionForTarget(APP_MENU_DEFINITION, target)
+        .find((section) => section.id === "help");
+      expect(help?.items.some((item) => item.kind === "command" && item.commandId === APP_MENU_COMMAND_IDS.OPEN_PGF_TIKZ_MANUAL)).toBe(true);
+      expect(help?.items.some((item) => item.kind === "command" && item.commandId === APP_MENU_COMMAND_IDS.CHECK_FOR_UPDATES)).toBe(false);
     }
-    expect(updateItem.label).toBe("Check for Updates...");
-    expect(updateItem.platforms).toEqual(["desktop-windows", "desktop-linux"]);
-  });
-
-  it("filters Check for Updates into Help on Windows and Linux, but not macOS", () => {
-    const windowsHelp = filterAppMenuDefinitionForTarget(APP_MENU_DEFINITION, "desktop-windows")
-      .find((section) => section.id === "help");
-    const linuxHelp = filterAppMenuDefinitionForTarget(APP_MENU_DEFINITION, "desktop-linux")
-      .find((section) => section.id === "help");
-    const macHelp = filterAppMenuDefinitionForTarget(APP_MENU_DEFINITION, "desktop-macos")
-      .find((section) => section.id === "help");
-
-    expect(windowsHelp?.items.some((item) => item.kind === "command" && item.commandId === APP_MENU_COMMAND_IDS.CHECK_FOR_UPDATES)).toBe(true);
-    expect(linuxHelp?.items.some((item) => item.kind === "command" && item.commandId === APP_MENU_COMMAND_IDS.CHECK_FOR_UPDATES)).toBe(true);
-    expect(macHelp?.items.some((item) => item.kind === "command" && item.commandId === APP_MENU_COMMAND_IDS.CHECK_FOR_UPDATES)).toBe(false);
   });
 
   it("exposes Quit for native platforms and omits it on web", () => {

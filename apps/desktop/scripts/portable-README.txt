@@ -7,8 +7,8 @@ workspaces, recovery data, browser storage, logs and caches. No marker file is
 needed. This edition uses its own profile, separate from the installed edition.
 
 Updates: close TikZ Editor, extract the new portable ZIP over the program files,
-and KEEP your tikz-editor-data folder. Update notifications offer a ZIP download;
-this edition never runs an installer to update itself.
+and KEEP your tikz-editor-data folder. This wave-hcu edition does not check for
+upstream updates. Use a new wave-hcu ZIP to update manually.
 
 Microsoft Edge WebView2 Runtime must already be installed. It is present on most
 Windows 10 and Windows 11 PCs. If missing, download the Evergreen Runtime from:

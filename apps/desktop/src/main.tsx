@@ -7,7 +7,12 @@ import { createDesktopPresentationWindowPlatform } from "./platform/presentation
 async function bootstrap() {
   const role = new URLSearchParams(window.location.search).get("presentation");
   const identify = new URLSearchParams(window.location.search).has("identify-display");
-  setActiveEditorPlatform(role === "audience" || role === "presenter" || identify ? createDesktopPresentationWindowPlatform() : createDesktopPlatformAdapter());
+  const platform = role === "audience" || role === "presenter" || identify
+    ? createDesktopPresentationWindowPlatform()
+    : createDesktopPlatformAdapter();
+  // wave-hcu builds must not offer updates from the upstream release channel.
+  delete platform.updates;
+  setActiveEditorPlatform(platform);
   const { App } = await import("@tikz-editor/app");
 
   const root = document.getElementById("root");
