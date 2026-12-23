@@ -1,7 +1,8 @@
 # TikZ Editor 非公式 wave-hcu 版のビルド
 
 [本家](https://github.com/DominikPeters/tikz-editor)から派生した開発版です．
-wave-hcu ブランチへの push で GitHub Actions の「Build wave-hcu」が動きます．
+GitHub Actions の「Build wave-hcu」は，`wave-hcu` への push で全環境を，
+`codex/windows-build` への push で Windows x64 を検査します．
 各環境でパッケージを作成して検査し，ジョブ終了時に破棄します．
 成果物を手元に残す場合は，以下の手順でビルドしてください．
 GitHub Pages，Releases，Actions の成果物へのアップロードは行いません．
@@ -13,12 +14,16 @@ Node.js 22 と npm を用意して，リポジトリのルートで `npm ci` を
 
 ## Windows x64 ポータブル版
 
-Windows の PowerShell で実行します．
+Windows では Git，Node.js 22，Rust stable（x86_64-pc-windows-msvc），Visual Studio 2022 Build Tools の「C++ によるデスクトップ開発」（MSVC と Windows SDK を含む）を用意します．Visual Studio IDE は不要です．
+インストール後に PowerShell を開き直し，リポジトリのルートで実行します．
 
 ```powershell
-npm run -w @tikz-editor/desktop tauri:build:portable -- --ci -- --locked
-./apps/desktop/scripts/package-portable.ps1
+npm.cmd ci
+npm.cmd run build:windows
 ```
+
+依存関係に変更がなければ，2 回目以降は `npm.cmd run build:windows` だけで再ビルドできます．
+ビルド後に ZIP を一時フォルダーに展開し，実行ファイルと README が元のファイルと一致することを確認して，ZIP の SHA256 を表示します．
 
 `apps/desktop/src-tauri/target/portable/` の ZIP を書き込み可能なフォルダーに展開して，`tikz-editor.exe` を起動します．
 WebView2 Runtime が必要です．設定や復旧データは隣の `tikz-editor-data` に保存されます．
